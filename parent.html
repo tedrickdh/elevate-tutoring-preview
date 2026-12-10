@@ -23,6 +23,7 @@
     <h2>Parent intake</h2>
     <p>New here? Complete the intake once — we keep it minimal on purpose: your student's first name and grade band only.</p>
     <form id="intake-form" novalidate>
+      <div class="demo-banner form-banner" role="note"><strong>Demo form:</strong> intake details are stored on this device only. Accepting the intake records a versioned consent entry (policy version + timestamp) in the demo data.</div>
       <div class="field">
         <label for="i-name">Your name</label>
         <input type="text" id="i-name" name="parentName" required autocomplete="name">
@@ -53,6 +54,8 @@
       <button class="btn" type="submit">Save intake</button>
     </form>
 
+    <div id="referral-slot"></div>
+
     <h2>My sessions</h2>
     <div id="sessions"></div>
     <p id="charges"></p>
@@ -60,12 +63,17 @@
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('parent.html');
   var Core = ElevateCore, UI = ElevateUI;
-  var state = ElevateStore.load();
+  var state;
+  ElevateData.loadState().then(function (loaded) {
+  state = loaded;
 
   var roleSel = document.getElementById('role-select');
   ['visitor', 'parent', 'tutor', 'admin'].forEach(function (r) {
@@ -73,10 +81,10 @@
   });
   roleSel.value = state.currentRole;
   roleSel.addEventListener('change', function () {
-    state.currentRole = roleSel.value; ElevateStore.save(state); render();
+    state.currentRole = roleSel.value; ElevateData.saveState(state); render();
   });
   document.getElementById('reset-demo').addEventListener('click', function () {
-    state = ElevateStore.reset(); roleSel.value = state.currentRole; render();
+    ElevateData.resetDemo().then(function (s) { state = s; roleSel.value = state.currentRole; render(); });
   });
 
   var levelSel = document.getElementById('i-level');
@@ -96,21 +104,25 @@
     if (!ok) { gate.textContent = 'This page is for parents. Switch the demo role to "parent" to view it.'; return; }
     var mine = state.sessions.filter(function (s) { return s.parentId === state.currentParentId; });
     document.getElementById('sessions').innerHTML = mine.length ? '<table><thead><tr>' +
-      '<th scope="col">When</th><th scope="col">Student</th><th scope="col">Tutor</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Session summary</th><th scope="col"></th></tr></thead><tbody>' +
+      '<th scope="col">When</th><th scope="col">Student</th><th scope="col">Tutor</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col">Session summary</th><th scope="col"></th></tr></thead><tbody>' +
       mine.map(function (s) {
         var canCancel = Core.canTransition(s.status, 'cancelled');
+        var canPay = s.status === 'confirmed' && (s.paymentStatus || 'unpaid') === 'unpaid';
+        var actions = '';
+        if (canPay) actions += '<a class="btn small" href="checkout.html?session=' + encodeURIComponent(s.id) + '">Pay ' + UI.money(s.priceParent != null ? s.priceParent : Core.priceFor(s.level).parent) + '</a> ';
+        if (canCancel) actions += '<button class="btn ghost small" data-cancel="' + s.id + '" type="button">Cancel</button>';
         return '<tr><td>' + UI.esc(s.dateTime.replace('T', ' ')) + '</td><td>' + UI.esc(s.studentFirstName) + '</td><td>' +
           UI.esc(tutorName(s.tutorId)) + '</td><td>' + UI.esc(s.subject) + '</td>' +
           '<td class="status ' + s.status + '">' + s.status + (s.meetLink && s.status === 'confirmed' ? '<br><span class="hint">Video: ' + UI.esc(s.meetLink) + '</span>' : '') + '</td>' +
+          '<td class="status ' + (s.paymentStatus || 'unpaid') + '">' + (s.paymentStatus || 'unpaid') + '</td>' +
           '<td>' + (s.summary ? UI.esc(s.summary) : '<span class="hint">—</span>') + '</td>' +
-          '<td>' + (canCancel ? '<button class="btn ghost small" data-cancel="' + s.id + '" type="button">Cancel</button>' : '') + '</td></tr>';
+          '<td>' + actions + '</td></tr>';
       }).join('') + '</tbody></table>' : '<p>No sessions yet. <a href="find-a-tutor.html">Find a tutor</a> to book your first session.</p>';
     var charges = Core.computeParentCharges(state.sessions, state.currentParentId);
     document.getElementById('charges').textContent = 'Active/booked sessions: ' + charges.sessions + ' · Total value: ' + UI.money(charges.total) + ' (demo — Stripe test mode only).';
     document.querySelectorAll('[data-cancel]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var s = state.sessions.find(function (x) { return x.id === btn.getAttribute('data-cancel'); });
-        if (s && Core.canTransition(s.status, 'cancelled')) { s.status = 'cancelled'; ElevateStore.save(state); render(); }
+        if (ElevateData.cancelSession(state, btn.getAttribute('data-cancel'))) { ElevateData.saveState(state); render(); }
       });
     });
   }
@@ -126,18 +138,22 @@
     };
     var res = Core.validateParentIntake(data);
     if (!res.valid) { UI.showErrors(form, res.errors); return; }
-    state.intakes.push(Object.assign({ id: ElevateStore.nextId('intake', state.intakes), parentId: state.currentParentId }, data));
-    var parent = state.parents.find(function (p) { return p.id === state.currentParentId; });
-    if (parent) {
-      parent.name = data.parentName; parent.email = data.parentEmail;
-      parent.students.push({ firstName: data.studentFirstName, level: data.level });
-    }
-    ElevateStore.save(state);
-    UI.showSuccess(form, 'Intake saved. Head to Find a Tutor to book a session.');
+    ElevateData.addIntake(state, data);
+    ElevateData.saveState(state);
+    UI.showSuccess(form, 'Intake saved. Head to Find a Tutor to book a session.' + UI.demoSuffix());
     form.reset(); render();
   });
 
+  /* P2 referral workflow hook — DISABLED unless FEATURES.referrals is
+   * turned on in assets/config.js. Nothing renders by default. */
+  if (ElevateData.features().referrals) {
+    document.getElementById('referral-slot').innerHTML =
+      '<h2>Refer a family</h2><div class="card"><p>Share Elevate Learning with another family. ' +
+      'Referral tracking is enabled by configuration; no contact details are collected here.</p></div>';
+  }
+
   render();
+  });
 </script>
 </body>
 </html>

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elevate Learning — One-on-One Online K–12 Tutoring (Texas)</title>
+<meta name="description" content="Elevate Learning pairs Texas K–12 students with vetted teachers for live one-on-one online tutoring. Sessions starting at $40. No contracts — book session by session.">
+<meta property="og:title" content="Elevate Learning — One-on-One Online K–12 Tutoring">
+<meta property="og:description" content="Vetted teachers, live one-on-one online sessions, starting at $40 per hour session. Texas first.">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -11,10 +15,14 @@
 <header class="site"></header>
 <main id="main">
   <section class="hero">
-    <h1>One-on-one tutoring that fits your family</h1>
-    <p>Elevate Learning pairs Texas K–12 students with vetted teachers and specialists for live, one-on-one online sessions — one student, one tutor, one full hour of focused help.</p>
+    <h1>Real teachers. One-on-one. Progress you can see.</h1>
+    <p>Elevate Learning pairs your Texas K–12 student with a vetted teacher or specialist for live, one-on-one online tutoring — one student, one tutor, one full hour of focused help. Sessions starting at <strong>$40</strong>.</p>
     <a class="btn" href="find-a-tutor.html">Find a Tutor</a>
-    <a class="btn ghost" href="become-a-tutor.html" style="color:#fff;border-color:#fff">Become a Tutor</a>
+    <a class="btn ghost" href="how-it-works.html">How It Works</a>
+    <div class="hero-media">
+      <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="Students in a classroom raising their hands to answer a question">
+      <p class="media-credit">Photo via Unsplash (free license). Stock imagery — not Elevate Learning tutors or students.</p>
+    </div>
   </section>
 
   <h2>How it works</h2>
@@ -23,30 +31,39 @@
     <div class="card"><h3>2. Meet your tutor</h3><p>Choose from credentialed tutors — current, former, and retired teachers, education and STEM students, and qualified specialists. Every tutor passes identity, certification, and background screening before their first session.</p></div>
     <div class="card"><h3>3. Learn, live, one-on-one</h3><p>Sessions run 60 minutes over video. After each session you receive a written summary of what was covered and what's next.</p></div>
   </div>
+  <p><a href="how-it-works.html">See the full process, including booking and payment</a></p>
 
   <h2>Why families choose one-on-one</h2>
   <div class="cards">
     <div class="card"><h3>Real teachers</h3><p>Our tutors are educators and subject specialists — not scripts or AI chatbots. Sessions are live and personal.</p></div>
-    <div class="card"><h3>Transparent pricing</h3><p>One flat rate per 60-minute session by grade level. No packages to decode, no discounts games — see exactly what your tutor earns on our <a href="pricing.html">pricing page</a>.</p></div>
+    <div class="card"><h3>Transparent pricing</h3><p>One flat rate per 60-minute session by grade level, starting at $40. No packages to decode, no discount games — see the full rate table on our <a href="pricing.html">pricing page</a>.</p></div>
     <div class="card"><h3>Safety first</h3><p>Every tutor is identity-verified and background-checked through secure external providers before working with a student.</p></div>
   </div>
 
-  <h2>Levels we serve</h2>
+  <h2>Levels we serve — starting at $40 per session</h2>
   <div class="cards" id="level-cards"></div>
-  <p><a href="services.html">See subjects and services</a> · <a href="faq.html">Read the FAQ</a></p>
+
+  <h2>Not sure where to start?</h2>
+  <p>Request a <a href="contact.html">free consultation</a> and we'll help you pick the right level and subject for your student.</p>
+  <p><a href="subjects.html">See subjects and services</a> · <a href="faq.html">Read the FAQ</a></p>
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('index.html');
-  var wrap = document.getElementById('level-cards');
-  wrap.innerHTML = ElevateCore.LEVELS.map(function (l) {
-    var p = ElevateCore.priceFor(l);
-    return '<div class="card"><h3>' + ElevateUI.esc(p.label) + '</h3>' +
-      '<p><strong>' + ElevateUI.money(p.parent) + '</strong> per 60-minute session</p>' +
-      '<p><a href="find-a-tutor.html">Find a tutor</a></p></div>';
-  }).join('');
+  /* Level cards render from the data layer (Supabase pricing table when
+   * configured; local demo store otherwise) — customer prices only. */
+  ElevateData.getPricing().then(function (rows) {
+    document.getElementById('level-cards').innerHTML = rows.map(function (p) {
+      return '<div class="card"><h3>' + ElevateUI.esc(p.label) + '</h3>' +
+        '<p><strong>' + ElevateUI.money(p.parent) + '</strong> per 60-minute session</p>' +
+        '<p><a href="find-a-tutor.html">Find a tutor</a></p></div>';
+    }).join('');
+  });
 </script>
 </body>
 </html>

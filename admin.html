@@ -30,25 +30,41 @@
 
     <h2>All sessions</h2>
     <div id="all-sessions"></div>
+
+    <h2>Consent records</h2>
+    <p>Versioned evidence of every policy acceptance (who, which policy, which version, when). Retained unedited.</p>
+    <div id="consents"></div>
+
+    <h2>Consultation &amp; contact requests</h2>
+    <div id="consultations"></div>
+
+    <h2>Email outbox (demo)</h2>
+    <p>Confirmation emails are recorded here in demo mode — <strong>nothing is actually sent</strong>. In production these queue in the database for a sender worker.</p>
+    <div id="outbox"></div>
   </div>
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('admin.html');
   var Core = ElevateCore, UI = ElevateUI;
-  var state = ElevateStore.load();
+  var state;
+  ElevateData.loadState().then(function (loaded) {
+  state = loaded;
 
   var roleSel = document.getElementById('role-select');
   ['visitor', 'parent', 'tutor', 'admin'].forEach(function (r) {
     roleSel.insertAdjacentHTML('beforeend', '<option value="' + r + '">' + r + '</option>');
   });
   roleSel.value = state.currentRole;
-  roleSel.addEventListener('change', function () { state.currentRole = roleSel.value; ElevateStore.save(state); render(); });
+  roleSel.addEventListener('change', function () { state.currentRole = roleSel.value; ElevateData.saveState(state); render(); });
   document.getElementById('reset-demo').addEventListener('click', function () {
-    state = ElevateStore.reset(); roleSel.value = state.currentRole; render();
+    ElevateData.resetDemo().then(function (s) { state = s; roleSel.value = state.currentRole; render(); });
   });
 
   var STEP_LABELS = { certification: 'Certification', identity: 'Identity', backgroundCheck: 'Background check', agreement: 'Contractor agreement', w9: 'W-9 onboarding (external)' };
@@ -72,7 +88,7 @@
         if (a && sel.value && Core.canSetApplicationState(a.status, sel.value)) {
           a.status = sel.value;
           if (sel.value === 'approved') promoteToTutor(a);
-          ElevateStore.save(state); render();
+          ElevateData.saveState(state); render();
         }
       });
     });
@@ -120,7 +136,7 @@
         if (!Core.validateCredentialState(step, sel.value)) return;
         var list = parts[0] === 'tutor' ? state.tutors : state.applications;
         var owner = list.find(function (x) { return x.id === parts[1]; });
-        if (owner) { owner.credentials[step] = sel.value; ElevateStore.save(state); render(); }
+        if (owner) { owner.credentials[step] = sel.value; ElevateData.saveState(state); render(); }
       });
     });
   }
@@ -132,10 +148,40 @@
         var p = Core.priceFor(s.level);
         var parent = state.parents.find(function (x) { return x.id === s.parentId; });
         var tutor = state.tutors.find(function (x) { return x.id === s.tutorId; });
+        var priceParent = s.priceParent != null ? s.priceParent : p.parent;
+        var rateTutor = s.rateTutor != null ? s.rateTutor : p.tutor;
         return '<tr><td>' + UI.esc(s.dateTime.replace('T', ' ')) + '</td><td>' + UI.esc(parent ? parent.name : s.parentId) + '</td><td>' +
           UI.esc(tutor ? tutor.name : s.tutorId) + '</td><td>' + UI.esc(p.label) + '</td>' +
-          '<td class="status ' + s.status + '">' + s.status + '</td><td>' + UI.money(p.parent) + '</td><td>' + UI.money(p.tutor) + '</td><td>' + UI.money(p.company) + '</td></tr>';
+          '<td class="status ' + s.status + '">' + s.status + '<br><span class="hint">pay: ' + (s.paymentStatus || 'unpaid') + '</span></td><td>' + UI.money(priceParent) + '</td><td>' + UI.money(rateTutor) + '</td><td>' + UI.money(priceParent - rateTutor) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<p>No sessions.</p>';
+  }
+
+  function renderConsents() {
+    var list = state.consents || [];
+    document.getElementById('consents').innerHTML = list.length ? '<table><thead><tr>' +
+      '<th scope="col">When</th><th scope="col">Who</th><th scope="col">Role</th><th scope="col">Kind</th><th scope="col">Policy version</th></tr></thead><tbody>' +
+      list.map(function (c) {
+        return '<tr><td>' + UI.esc(String(c.at).replace('T', ' ').slice(0, 16)) + '</td><td>' + UI.esc(c.name || '') +
+          (c.email ? ' (' + UI.esc(c.email) + ')' : '') + '</td><td>' + UI.esc(c.role) + '</td><td>' + UI.esc(c.kind) + '</td><td>' + UI.esc(c.policyVersion) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p>No consent records yet.</p>';
+  }
+
+  function renderConsultations() {
+    var list = state.consultations || [];
+    document.getElementById('consultations').innerHTML = list.length ? list.map(function (c) {
+      return '<div class="card" style="margin-bottom:1rem"><h3>' + UI.esc(c.parentName) + ' — ' + UI.esc(c.kind || 'consultation') + '</h3>' +
+        '<p>' + UI.esc(c.parentEmail) + ' · ' + UI.esc(String(c.at || '').slice(0, 10)) + '</p><p>' + UI.esc(c.message || '') + '</p></div>';
+    }).join('') : '<p>No requests yet.</p>';
+  }
+
+  function renderOutbox() {
+    var list = state.outbox || [];
+    document.getElementById('outbox').innerHTML = list.length ? '<table><thead><tr>' +
+      '<th scope="col">When</th><th scope="col">To</th><th scope="col">Template</th><th scope="col">Subject</th><th scope="col">Mode</th></tr></thead><tbody>' +
+      list.map(function (m) {
+        return '<tr><td>' + UI.esc(String(m.at).replace('T', ' ').slice(0, 16)) + '</td><td>' + UI.esc(m.to) + '</td><td>' +
+          UI.esc(m.template) + '</td><td>' + UI.esc(m.subject) + '</td><td>' + UI.esc(m.mode || '') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p>Outbox is empty.</p>';
   }
 
   function render() {
@@ -144,9 +190,10 @@
     var gate = document.getElementById('gate');
     gate.hidden = ok;
     if (!ok) { gate.textContent = 'This page is for admins. Switch the demo role to "admin" to view it.'; return; }
-    renderApplications(); renderCredentials(); renderSessions();
+    renderApplications(); renderCredentials(); renderSessions(); renderConsents(); renderConsultations(); renderOutbox();
   }
   render();
+  });
 </script>
 </body>
 </html>

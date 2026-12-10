@@ -66,25 +66,56 @@
       sessions: [
         { id: 'sess-2001', parentId: 'parent-demo', tutorId: 'tutor-alvarez', studentFirstName: 'Ari',
           level: 'elementary', subject: 'Math', dateTime: '2026-12-05T16:00', status: 'completed',
+          priceParent: 40, rateTutor: 22, paymentStatus: 'paid',
           meetLink: null, summary: 'Worked on two-digit multiplication strategies. Ari is confident with arrays; next session: word problems.' },
         { id: 'sess-2002', parentId: 'parent-demo', tutorId: 'tutor-alvarez', studentFirstName: 'Mina',
           level: 'middle', subject: 'Science', dateTime: '2026-12-12T16:00', status: 'confirmed',
+          priceParent: 45, rateTutor: 25, paymentStatus: 'unpaid',
           meetLink: 'GOOGLE-MEET-LINK-PLACEHOLDER', summary: null },
         { id: 'sess-2003', parentId: 'parent-demo', tutorId: 'tutor-okafor', studentFirstName: 'Mina',
           level: 'middle', subject: 'Math', dateTime: '2026-12-14T17:00', status: 'requested',
+          priceParent: 45, rateTutor: 25, paymentStatus: 'unpaid',
           meetLink: null, summary: null }
       ],
 
-      intakes: []
+      intakes: [],
+
+      /* V2: versioned consent evidence (policy version + timestamp). */
+      consents: [],
+
+      /* V2: demo email outbox — confirmations are recorded, never sent. */
+      outbox: [],
+
+      /* V2: free consultation / contact requests (demo only). */
+      consultations: []
     };
+  }
+
+  /* Backfill collections/fields added in V2 so older saved demo states
+   * keep working after the upgrade. */
+  function normalize(s) {
+    if (!s.consents) s.consents = [];
+    if (!s.outbox) s.outbox = [];
+    if (!s.consultations) s.consultations = [];
+    (s.sessions || []).forEach(function (sess) {
+      if (sess.paymentStatus == null) sess.paymentStatus = sess.status === 'completed' ? 'paid' : 'unpaid';
+      if (sess.priceParent == null || sess.rateTutor == null) {
+        try {
+          var pr = Core.priceFor(sess.level);
+          if (sess.priceParent == null) sess.priceParent = pr.parent;
+          if (sess.rateTutor == null) sess.rateTutor = pr.tutor;
+        } catch (e) { /* unknown level: leave unset */ }
+      }
+    });
+    return s;
   }
 
   var memoryFallback = null;
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) { if (memoryFallback) return memoryFallback; }
+      if (raw) return normalize(JSON.parse(raw));
+    } catch (e) { if (memoryFallback) return normalize(memoryFallback); }
     var s = seed();
     save(s);
     return s;
@@ -103,6 +134,6 @@
   }
 
   window.ElevateStore = {
-    load: load, save: save, reset: reset, nextId: nextId, blankCredentials: blankCredentials
+    load: load, save: save, reset: reset, nextId: nextId, blankCredentials: blankCredentials, normalize: normalize
   };
 })();

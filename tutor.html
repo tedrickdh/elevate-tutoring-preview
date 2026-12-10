@@ -11,7 +11,7 @@
 <header class="site"></header>
 <main id="main">
   <h1>Tutor Dashboard</h1>
-  <div class="demo-banner" role="note"><strong>Demo:</strong> synthetic data only. Earnings below are computed live from the published pricing table's tutor share, for completed sessions only.</div>
+  <div class="demo-banner" role="note"><strong>Demo:</strong> synthetic data only. Earnings below are computed from the negotiated rate snapshotted onto each session at booking time, for completed sessions only.</div>
   <div class="rolebar">
     <label for="role-select" style="margin:0">Demo role:</label>
     <select id="role-select"></select>
@@ -56,28 +56,33 @@
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('tutor.html');
   var Core = ElevateCore, UI = ElevateUI;
-  var state = ElevateStore.load();
+  var state;
+  ElevateData.loadState().then(function (loaded) {
+  state = loaded;
 
   var roleSel = document.getElementById('role-select');
   ['visitor', 'parent', 'tutor', 'admin'].forEach(function (r) {
     roleSel.insertAdjacentHTML('beforeend', '<option value="' + r + '">' + r + '</option>');
   });
   roleSel.value = state.currentRole;
-  roleSel.addEventListener('change', function () { state.currentRole = roleSel.value; ElevateStore.save(state); render(); });
+  roleSel.addEventListener('change', function () { state.currentRole = roleSel.value; ElevateData.saveState(state); render(); });
 
   var tutorSel = document.getElementById('tutor-select');
   function renderTutorOptions() {
     tutorSel.innerHTML = state.tutors.map(function (t) { return '<option value="' + t.id + '">' + UI.esc(t.name) + '</option>'; }).join('');
     tutorSel.value = state.currentTutorId;
   }
-  tutorSel.addEventListener('change', function () { state.currentTutorId = tutorSel.value; ElevateStore.save(state); render(); });
+  tutorSel.addEventListener('change', function () { state.currentTutorId = tutorSel.value; ElevateData.saveState(state); render(); });
   document.getElementById('reset-demo').addEventListener('click', function () {
-    state = ElevateStore.reset(); roleSel.value = state.currentRole; renderTutorOptions(); render();
+    ElevateData.resetDemo().then(function (s) { state = s; roleSel.value = state.currentRole; renderTutorOptions(); render(); });
   });
 
   function me() { return state.tutors.find(function (t) { return t.id === state.currentTutorId; }); }
@@ -96,7 +101,7 @@
       '<div class="card"><h3>' + earn.completedSessions + '</h3><p>Completed sessions</p></div>' +
       Object.keys(earn.byLevel).map(function (l) {
         var row = earn.byLevel[l];
-        return '<div class="card"><h3>' + UI.money(row.amount) + '</h3><p>' + UI.esc(row.label) + ' — ' + row.sessions + ' session(s) at ' + UI.money(Core.priceFor(l).tutor) + '</p></div>';
+        return '<div class="card"><h3>' + UI.money(row.amount) + '</h3><p>' + UI.esc(row.label) + ' — ' + row.sessions + ' completed session(s)</p></div>';
       }).join('');
 
     document.getElementById('availability').innerHTML = t.availability.map(function (slot, i) {
@@ -105,7 +110,7 @@
     document.querySelectorAll('[data-del-slot]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         t.availability.splice(Number(btn.getAttribute('data-del-slot')), 1);
-        ElevateStore.save(state); render();
+        ElevateData.saveState(state); render();
       });
     });
 
@@ -119,7 +124,7 @@
         if (Core.canTransition(s.status, 'cancelled')) actions += '<button class="btn ghost small" data-act="cancelled" data-id="' + s.id + '" type="button">Cancel</button>';
         return '<tr><td>' + UI.esc(s.dateTime.replace('T', ' ')) + '</td><td>' + UI.esc(s.studentFirstName) + '</td><td>' +
           UI.esc(s.subject) + '</td><td>' + UI.esc(Core.priceFor(s.level).label) + '</td>' +
-          '<td class="status ' + s.status + '">' + s.status + '</td><td>' + UI.money(Core.priceFor(s.level).tutor) + '</td><td>' + actions + '</td></tr>';
+          '<td class="status ' + s.status + '">' + s.status + '</td><td>' + UI.money(s.rateTutor != null ? s.rateTutor : Core.priceFor(s.level).tutor) + '</td><td>' + actions + '</td></tr>';
       }).join('') + '</tbody></table>' : '<p>No sessions yet.</p>';
     document.querySelectorAll('[data-act]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -127,8 +132,12 @@
         var to = btn.getAttribute('data-act');
         if (s && Core.canTransition(s.status, to)) {
           s.status = to;
-          if (to === 'confirmed' && !s.meetLink) s.meetLink = 'GOOGLE-MEET-LINK-PLACEHOLDER';
-          ElevateStore.save(state); render();
+          if (to === 'confirmed') {
+            if (!s.meetLink) s.meetLink = 'GOOGLE-MEET-LINK-PLACEHOLDER';
+            var parent = state.parents.find(function (x) { return x.id === s.parentId; });
+            ElevateData.queueEmail(state, parent ? parent.email : '', 'bookingConfirmed', s, t);
+          }
+          ElevateData.saveState(state); render();
         }
       });
     });
@@ -144,7 +153,7 @@
     var slot = ev.target.slot.value.trim();
     if (!slot) return;
     me().availability.push(slot);
-    ElevateStore.save(state); ev.target.reset(); render();
+    ElevateData.saveState(state); ev.target.reset(); render();
   });
 
   document.getElementById('summary-form').addEventListener('submit', function (ev) {
@@ -155,12 +164,13 @@
     if (!form.summary.value.trim()) { UI.showErrors(form, { summary: 'Write a short summary for the parent.' }); return; }
     s.summary = form.summary.value.trim();
     s.status = 'completed';
-    ElevateStore.save(state);
+    ElevateData.saveState(state);
     UI.showSuccess(form, 'Session marked complete. Summary saved and earnings updated.');
     form.reset(); render();
   });
 
   renderTutorOptions(); render();
+  });
 </script>
 </body>
 </html>

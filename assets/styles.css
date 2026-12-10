@@ -50,7 +50,16 @@ main { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
   background: linear-gradient(135deg, var(--navy) 0%, var(--teal-dark) 130%);
   color: #fff; border-radius: var(--radius); padding: 2.2rem 1.6rem; margin-bottom: 1.6rem;
 }
-.hero h1 { margin: 0 0 .6rem; font-size: 2rem; line-height: 1.2; }
+.hero h1 { margin: 0 0 .6rem; font-size: 2rem; line-height: 1.2; color: #fff; }
+.hero h2, .hero h3 { color: #fff; }
+.hero .btn.ghost { color: #fff; border-color: #fff; background: transparent; }
+.hero .btn.ghost:hover { background: rgba(255,255,255,.12); color: #fff; }
+.hero-media { margin-top: 1.4rem; }
+.hero-media img { width: 100%; max-height: 340px; object-fit: cover; border-radius: var(--radius); display: block; }
+.media-credit { font-size: .8rem; color: #cfdde8; margin-top: .35rem; }
+figure.photo { margin: 0 0 1.2rem; }
+figure.photo img { width: 100%; max-height: 300px; object-fit: cover; border-radius: var(--radius); display: block; }
+figure.photo figcaption { font-size: .8rem; color: var(--muted); margin-top: .35rem; }
 .hero p { max-width: 42rem; margin: 0 0 1.2rem; }
 h1 { color: var(--navy); }
 h2 { color: var(--navy); margin-top: 2rem; }
@@ -128,6 +137,23 @@ legend { font-weight: 600; color: var(--navy-dark); padding: 0 .4rem; }
 footer.site { background: var(--navy-dark); color: #cfdde8; margin-top: 2rem; }
 footer.site .bar { max-width: 1080px; margin: 0 auto; padding: 1.4rem 1rem; font-size: .92rem; }
 footer.site a { color: #7fd1cf; }
+
+.avatar {
+  width: 52px; height: 52px; border-radius: 50%; flex: none;
+  background: var(--teal-dark); color: #fff; font-weight: 700; font-size: 1.15rem;
+  display: inline-flex; align-items: center; justify-content: center; letter-spacing: .02em;
+}
+.tutor-head { display: flex; gap: .9rem; align-items: center; margin-bottom: .5rem; }
+.tutor-head h3 { margin: 0; }
+.price-card { text-align: left; }
+.price-card .amount { font-size: 2rem; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.price-card .per { color: var(--muted); }
+.form-banner { margin: 0 0 1rem; }
+.draft-banner {
+  background: #fdecea; border: 1px solid var(--error); color: var(--error);
+  border-radius: var(--radius); padding: .7rem 1rem; margin-bottom: 1.2rem; font-size: .95rem;
+}
+.signin-cards .card { text-align: left; }
 
 @media (max-width: 640px) {
   .hero h1 { font-size: 1.55rem; }
