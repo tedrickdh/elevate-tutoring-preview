@@ -14,8 +14,19 @@
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="site"></header>
 <main id="main">
-  <h1>Find a Tutor</h1>
-  <div class="demo-banner" role="note"><strong>Demo data:</strong> the tutors below are fictional sample profiles so you can try the booking flow. Only tutors who have completed every screening step can be booked.</div>
+  <p class="kicker">Find a tutor — parent booking</p>
+  <h1>Three short steps to <em>the right teacher.</em></h1>
+  <p class="intro">Tell us the level and subject, meet a screened teacher, and pick a time from their posted availability. You are only charged after the tutor accepts — never before.</p>
+  <ol class="stepper" aria-label="Booking progress">
+    <li aria-current="step"><span class="n">1</span>Level &amp; subject</li>
+    <li><span class="n">2</span>Your match &amp; time</li>
+    <li><span class="n">3</span>Review &amp; request</li>
+  </ol>
+  <p class="hint" aria-live="polite">Step 1 of 3: choose a level and subject — your session summary updates as you go.</p>
+  <div class="demo-banner" role="note" style="margin-top:1.2rem"><strong>Demo data:</strong> the tutors below are fictional sample profiles so you can try the booking flow. Only tutors who have completed every screening step can be booked.</div>
+
+  <div class="flow">
+  <div class="flow-main">
 
   <form id="filter-form" style="margin-bottom:1.2rem" aria-label="Filter tutors">
     <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
@@ -34,7 +45,7 @@
     </div>
   </form>
 
-  <div class="cards" id="tutor-list" aria-live="polite"></div>
+  <div class="index" id="tutor-list" aria-live="polite" style="border-top:0"></div>
 
   <h2>Request a session</h2>
   <p>Pick a tutor and a time from their posted availability. Your request goes to the tutor first; you pay only after the tutor accepts.</p>
@@ -50,7 +61,9 @@
       <p class="hint" id="b-price"></p>
     </div>
     <div class="field">
-      <label for="b-subject">Subject</label>
+      <span id="b-subject-label" style="display:block;font-weight:600;margin-bottom:.3rem;color:var(--navy-dark)">Subject — pick one</span>
+      <div class="chips" role="group" aria-labelledby="b-subject-label" id="subject-chips" style="margin-bottom:.6rem"></div>
+      <label for="b-subject" class="hint" style="font-weight:400">…or type the exact subject</label>
       <input type="text" id="b-subject" name="subject" required autocomplete="off" placeholder="e.g., Math">
     </div>
     <div class="field">
@@ -59,7 +72,20 @@
       <p class="hint">Tip: match one of the tutor's posted availability slots shown above.</p>
     </div>
     <button class="btn" type="submit">Send booking request</button>
+    <p class="hint">Sending a request is not a payment: your request goes to the tutor first, and the payment step appears in your parent dashboard only after they accept.</p>
   </form>
+  </div>
+  <aside class="flow-rail" aria-label="Booking summary">
+    <h2>Your session</h2>
+    <dl>
+      <div class="row"><dt>Level</dt><dd id="sum-level">Elementary (K–5)</dd></div>
+      <div class="row"><dt>Format</dt><dd>Live video, 1-on-1</dd></div>
+      <div class="row"><dt>Length</dt><dd>60 minutes</dd></div>
+      <div class="row"><dt>Price</dt><dd class="total" id="sum-price">$40</dd></div>
+    </dl>
+    <p class="note" aria-live="polite" id="sum-note">Per 60-minute session. You pay only after the tutor accepts.</p>
+  </aside>
+  </div>
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
@@ -106,7 +132,7 @@
     });
     document.getElementById('tutor-list').innerHTML = list.length ? list.map(function (t) {
       var cleared = Core.tutorClearedForBooking(t.credentials);
-      return '<div class="card"><div class="tutor-head"><span class="avatar" aria-hidden="true">' + UI.initials(t.name) + '</span><h3>' + UI.esc(t.name) + '</h3></div>' +
+      return '<div class="row tutor-row"><div class="tutor-head"><span class="avatar" aria-hidden="true">' + UI.initials(t.name) + '</span><h3>' + UI.esc(t.name) + '</h3></div>' +
         '<p>' + UI.esc(t.bio) + '</p>' +
         '<p>' + t.subjects.map(function (s) { return '<span class="tag">' + UI.esc(s) + '</span>'; }).join('') + '</p>' +
         '<p>' + t.levels.map(function (l) { return '<span class="tag">' + UI.esc(Core.priceFor(l).label) + ' — ' + UI.money(Core.priceFor(l).parent) + '/hr</span>'; }).join('') + '</p>' +
@@ -117,7 +143,50 @@
   function updatePrice() {
     var p = Core.priceFor(bookLevel.value || 'elementary');
     document.getElementById('b-price').textContent = p.label + ': ' + UI.money(p.parent) + ' per 60-minute session.';
+    document.getElementById('sum-level').textContent = p.label;
+    document.getElementById('sum-price').textContent = '$' + p.parent;
+    document.getElementById('sum-note').textContent = p.label + ' — $' + p.parent + ' per 60-minute session. You pay only after the tutor accepts.';
+    syncLevelChips();
   }
+  /* Guided chips (design system): level chips drive the level select;
+   * subject chips fill the subject field. Native controls stay the source
+   * of truth, so every booking rule still runs exactly as before. */
+  var levelChipsBox = document.createElement('div');
+  levelChipsBox.className = 'chips';
+  levelChipsBox.setAttribute('role', 'group');
+  levelChipsBox.setAttribute('aria-label', 'Level — quick pick');
+  levelChipsBox.style.marginBottom = '.6rem';
+  Core.LEVELS.forEach(function (l) {
+    var p = Core.priceFor(l);
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('data-level-chip', l);
+    b.setAttribute('aria-pressed', l === (bookLevel.value || 'elementary') ? 'true' : 'false');
+    b.textContent = p.label.replace(/\s*\([^)]*\)\s*$/, '') + ' — $' + p.parent;
+    b.addEventListener('click', function () {
+      bookLevel.value = l;
+      bookLevel.dispatchEvent(new Event('change'));
+    });
+    levelChipsBox.appendChild(b);
+  });
+  bookLevel.closest('.field').insertBefore(levelChipsBox, bookLevel);
+  function syncLevelChips() {
+    levelChipsBox.querySelectorAll('[data-level-chip]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-level-chip') === (bookLevel.value || 'elementary') ? 'true' : 'false');
+    });
+  }
+  var subjectInput = document.getElementById('b-subject');
+  var subjectChips = document.getElementById('subject-chips');
+  Object.keys(subjects).sort().forEach(function (sub) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', 'false');
+    b.textContent = sub;
+    b.addEventListener('click', function () {
+      subjectChips.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', 'true');
+      subjectInput.value = sub;
+    });
+    subjectChips.appendChild(b);
+  });
   levelSel.addEventListener('change', renderTutors);
   document.getElementById('f-subject').addEventListener('change', renderTutors);
   bookLevel.addEventListener('change', updatePrice);

@@ -14,38 +14,92 @@
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="site"></header>
 <main id="main">
-  <section class="hero">
-    <h1>Real teachers. One-on-one. Progress you can see.</h1>
-    <p>Elevate Learning pairs your Texas K–12 student with a vetted teacher or specialist for live, one-on-one online tutoring — one student, one tutor, one full hour of focused help. Sessions starting at <strong>$40</strong>.</p>
-    <a class="btn" href="find-a-tutor.html">Find a Tutor</a>
-    <a class="btn ghost" href="how-it-works.html">How It Works</a>
-    <div class="hero-media">
-      <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="Students in a classroom raising their hands to answer a question">
-      <p class="media-credit">Photo via Unsplash (free license). Stock imagery — not Elevate Learning tutors or students.</p>
+  <!-- HERO: parent-first, editorial, asymmetric with rate rail (Design System v2) -->
+  <section class="hero-home on-navy" aria-labelledby="hero-h">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">One-on-one online tutoring · Texas K–12</p>
+        <h1 id="hero-h">Every child has potential. Let&rsquo;s <em>unlock it.</em></h1>
+        <p class="lede">Your student works live with one vetted teacher — never a script, never a group class — for one full hour of teaching aimed at exactly what they need next.</p>
+        <div class="cta-row">
+          <a class="btn" href="find-a-tutor.html">Find my child&rsquo;s tutor</a>
+          <a class="btn btn-ghost-light" href="#levels">See levels &amp; prices</a>
+        </div>
+        <p class="hero-note">Book session by session. No contracts, no packages to decode. You pay only after your tutor accepts the session.</p>
+        <div class="hero-media">
+          <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="Students in a classroom raising their hands to answer a question">
+          <p class="media-credit">Photo via Unsplash (free license). Stock imagery — not Elevate Learning tutors or students.</p>
+        </div>
+      </div>
+      <aside class="rail" aria-label="Session prices">
+        <p class="from">Sessions starting at</p>
+        <p class="big">$40</p>
+        <p class="per">per 60-minute, one-on-one session</p>
+        <ul id="rail-levels">
+          <li><span>Elementary</span><strong>$40</strong></li>
+          <li><span>Middle School</span><strong>$45</strong></li>
+          <li><span>High School</span><strong>$50</strong></li>
+          <li><span>Advanced</span><strong>$60</strong></li>
+        </ul>
+        <p><a href="pricing.html">Full pricing, in the open &rarr;</a></p>
+      </aside>
     </div>
   </section>
 
-  <h2>How it works</h2>
-  <div class="cards">
-    <div class="card"><h3>1. Tell us what you need</h3><p>Complete a short intake: your student's grade level, subject, and goals. We only ask for the minimum — a first name and grade band for your student.</p></div>
-    <div class="card"><h3>2. Meet your tutor</h3><p>Choose from credentialed tutors — current, former, and retired teachers, education and STEM students, and qualified specialists. Every tutor passes identity, certification, and background screening before their first session.</p></div>
-    <div class="card"><h3>3. Learn, live, one-on-one</h3><p>Sessions run 60 minutes over video. After each session you receive a written summary of what was covered and what's next.</p></div>
-  </div>
-  <p><a href="how-it-works.html">See the full process, including booking and payment</a></p>
+  <!-- LEVELS as an editorial index, rendered from the data layer -->
+  <section class="block" id="levels" aria-labelledby="levels-h">
+    <p class="sec-label reveal">01 — Levels &amp; prices</p>
+    <h2 class="reveal" id="levels-h">One flat rate. <em>Printed large.</em></h2>
+    <p class="intro reveal">The price is the price — by grade level, per 60-minute one-on-one session. No discounts, no bundles, no surprises later.</p>
+    <div class="index reveal" id="level-index" aria-live="polite"></div>
+  </section>
 
-  <h2>Why families choose one-on-one</h2>
-  <div class="cards">
-    <div class="card"><h3>Real teachers</h3><p>Our tutors are educators and subject specialists — not scripts or AI chatbots. Sessions are live and personal.</p></div>
-    <div class="card"><h3>Transparent pricing</h3><p>One flat rate per 60-minute session by grade level, starting at $40. No packages to decode, no discount games — see the full rate table on our <a href="pricing.html">pricing page</a>.</p></div>
-    <div class="card"><h3>Safety first</h3><p>Every tutor is identity-verified and background-checked through secure external providers before working with a student.</p></div>
-  </div>
+  <!-- HOW IT WORKS as ruled steps -->
+  <section class="block" aria-labelledby="how-h">
+    <p class="sec-label reveal">02 — How it works</p>
+    <h2 class="reveal" id="how-h">Three steps, <em>in plain sight.</em></h2>
+    <div class="steps-ed">
+      <div class="step-ed reveal"><p class="n">1</p><h3>Tell us what you need</h3><p>A short intake: grade level, subject, and goals. We ask for the minimum — a first name and grade band for your student.</p></div>
+      <div class="step-ed reveal"><p class="n">2</p><h3>Meet your tutor</h3><p>We match a credentialed teacher or specialist. Every tutor passes identity, certification, and background screening before their first session.</p></div>
+      <div class="step-ed reveal"><p class="n">3</p><h3>Learn, live, one-on-one</h3><p>Sixty minutes over video, one student and one tutor. After each session you get a written summary of what was covered and what comes next.</p></div>
+    </div>
+    <p><a href="how-it-works.html">See the full process, including booking and payment</a></p>
+  </section>
 
-  <h2>Levels we serve — starting at $40 per session</h2>
-  <div class="cards" id="level-cards"></div>
+  <!-- SUBJECTS as an index -->
+  <section class="block" aria-labelledby="subj-h">
+    <p class="sec-label reveal">03 — Subjects</p>
+    <h2 class="reveal" id="subj-h">Start with the subject <em>that&rsquo;s stuck.</em></h2>
+    <div class="index reveal">
+      <a class="row" href="find-a-tutor.html"><span class="num">M</span><span><h3>Mathematics</h3><p>Foundations through calculus and statistics.</p></span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <a class="row" href="find-a-tutor.html"><span class="num">R</span><span><h3>Reading &amp; Writing</h3><p>Phonics, comprehension, essays, and research writing.</p></span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <a class="row" href="find-a-tutor.html"><span class="num">S</span><span><h3>Science</h3><p>Life science, chemistry, physics, and STEM projects.</p></span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+      <a class="row" href="find-a-tutor.html"><span class="num">T</span><span><h3>Test Preparation</h3><p>STAAR, SAT/ACT foundations, and AP exam readiness.</p></span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+    <p><a href="subjects.html">See all subjects and services</a> · <a href="faq.html">Read the FAQ</a></p>
+  </section>
 
-  <h2>Not sure where to start?</h2>
-  <p>Request a <a href="contact.html">free consultation</a> and we'll help you pick the right level and subject for your student.</p>
-  <p><a href="subjects.html">See subjects and services</a> · <a href="faq.html">Read the FAQ</a></p>
+  <!-- WHY ONE-ON-ONE -->
+  <section class="block" aria-labelledby="why-h">
+    <p class="sec-label reveal">04 — Why one-on-one</p>
+    <h2 class="reveal" id="why-h">A full hour with <em>one teacher&rsquo;s</em> whole attention.</h2>
+    <div class="photo-band">
+      <figure class="photo reveal">
+        <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="Students in a classroom raising their hands to answer a question">
+        <figcaption>Photo via Unsplash (free license). Stock imagery — not Elevate Learning tutors or students.</figcaption>
+      </figure>
+      <div class="reveal">
+        <p class="quote">In a classroom of thirty, a question can wait a week. In a session of one, it gets answered <em>in the minute it&rsquo;s asked</em> — and the next lesson is built on the answer.</p>
+        <p>That is the whole product: real teachers, screened and credentialed, teaching one student at a time, with a written summary to you after every session.</p>
+        <p><a class="btn" href="find-a-tutor.html">Find my child&rsquo;s tutor</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="consult-h">
+    <h2 id="consult-h">Not sure where to start?</h2>
+    <p>Request a <a href="contact.html">free consultation</a> and we'll help you pick the right level and subject for your student.</p>
+  </section>
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
@@ -55,13 +109,25 @@
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('index.html');
-  /* Level cards render from the data layer (Supabase pricing table when
-   * configured; local demo store otherwise) — customer prices only. */
+  /* Level index + rate rail render from the data layer (Supabase pricing
+   * table when configured; local demo store otherwise) — customer prices
+   * only. Static fallbacks above are replaced with the same values. */
+  var LEVEL_BLURBS = {
+    elementary: 'Reading, math foundations, and confidence for grades K–5.',
+    middle: 'Grades 6–8: pre-algebra, science, writing, and study skills.',
+    high: 'Grades 9–12: algebra through calculus, sciences, English, test prep.',
+    advanced: 'AP, dual-credit, and specialised subjects with senior specialists.'
+  };
   ElevateData.getPricing().then(function (rows) {
-    document.getElementById('level-cards').innerHTML = rows.map(function (p) {
-      return '<div class="card"><h3>' + ElevateUI.esc(p.label) + '</h3>' +
-        '<p><strong>' + ElevateUI.money(p.parent) + '</strong> per 60-minute session</p>' +
-        '<p><a href="find-a-tutor.html">Find a tutor</a></p></div>';
+    document.getElementById('level-index').innerHTML = rows.map(function (p, i) {
+      return '<a class="row" href="find-a-tutor.html"><span class="num">0' + (i + 1) + '</span>' +
+        '<span><h3>' + ElevateUI.esc(p.label.replace(/\s*\([^)]*\)\s*$/, '')) + '</h3>' +
+        '<p>' + ElevateUI.esc(LEVEL_BLURBS[p.level] || '') + '</p></span>' +
+        '<span class="price">$' + p.parent + '<small>per session</small></span></a>';
+    }).join('');
+    document.getElementById('rail-levels').innerHTML = rows.map(function (p) {
+      return '<li><span>' + ElevateUI.esc(p.label.replace(/\s*\([^)]*\)\s*$/, '')) + '</span><strong>' +
+        '$' + p.parent + '</strong></li>';
     }).join('');
   });
 </script>
