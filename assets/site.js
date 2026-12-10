@@ -3,14 +3,11 @@
   'use strict';
   var NAV = [
     ['index.html', 'Home'],
-    ['services.html', 'Services'],
+    ['subjects.html', 'Subjects'],
+    ['how-it-works.html', 'How It Works'],
     ['pricing.html', 'Pricing'],
-    ['faq.html', 'FAQ'],
-    ['find-a-tutor.html', 'Find a Tutor'],
     ['become-a-tutor.html', 'Become a Tutor'],
-    ['parent.html', 'Parent Dashboard'],
-    ['tutor.html', 'Tutor Dashboard'],
-    ['admin.html', 'Admin']
+    ['signin.html', 'Sign In']
   ];
 
   function renderChrome(current) {
@@ -30,7 +27,9 @@
         '<div class="bar"><p><strong>Elevate Learning</strong> (provisional brand) — one-on-one online K–12 tutoring, Texas first.</p>' +
         '<p>Demo build: all data on this site is synthetic. Payments run in Stripe <strong>test mode</strong> only. ' +
         'W-9 forms and payment details are handled by secure external providers — never on this site.</p>' +
-        '<p><a href="faq.html">FAQ</a> · <a href="pricing.html">Pricing</a> · <a href="become-a-tutor.html">Become a Tutor</a></p></div>';
+        '<p><a href="faq.html">FAQ</a> · <a href="about.html">About</a> · <a href="contact.html">Contact</a> · <a href="find-a-tutor.html">Find a Tutor</a></p>' +
+        '<p>Policies (DRAFT — pending legal review): <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · ' +
+        '<a href="safeguarding.html">Child Safeguarding</a> · <a href="cancellation.html">Cancellation &amp; Refunds</a></p></div>';
     }
   }
 
@@ -79,5 +78,19 @@
     form.prepend(box);
   }
 
-  window.ElevateUI = { renderChrome: renderChrome, esc: esc, money: money, showErrors: showErrors, showSuccess: showSuccess, clearErrors: clearErrors };
+  /* Truthful confirmation suffix: when no live backend is connected the
+   * demo must say so — nothing was sent, booked, or charged for real. */
+  function demoSuffix() {
+    var isLocal = !window.ElevateData || window.ElevateData.mode() !== 'supabase';
+    return isLocal
+      ? ' DEMO ONLY: saved on this device only — nothing was sent, booked, or charged.'
+      : '';
+  }
+  function initials(name) {
+    var clean = String(name || '?').replace(/\([^)]*\)/g, '').trim();
+    var words = clean.split(/\s+/).filter(function (w) { return /[A-Za-z]/.test(w.charAt(0)); });
+    return words.slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || '?';
+  }
+
+  window.ElevateUI = { renderChrome: renderChrome, esc: esc, money: money, showErrors: showErrors, showSuccess: showSuccess, clearErrors: clearErrors, demoSuffix: demoSuffix, initials: initials };
 })();

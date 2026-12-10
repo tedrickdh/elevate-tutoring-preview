@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Find a Tutor — Elevate Learning</title>
+<meta name="description" content="Browse vetted Elevate Learning tutors by level and subject, check their posted availability, and request a one-on-one session. You pay only after the tutor accepts.">
+<meta property="og:title" content="Find a Tutor — Elevate Learning">
+<meta property="og:description" content="Vetted teachers, posted availability, request first — pay only after your tutor accepts.">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -33,8 +37,9 @@
   <div class="cards" id="tutor-list" aria-live="polite"></div>
 
   <h2>Request a session</h2>
-  <p>Pick a tutor and a time from their posted availability. Your request goes to the tutor; once accepted, you'll confirm with payment (Stripe test mode in this demo).</p>
+  <p>Pick a tutor and a time from their posted availability. Your request goes to the tutor first; you pay only after the tutor accepts.</p>
   <form id="booking-form" novalidate>
+    <div class="demo-banner form-banner" role="note"><strong>Demo form:</strong> requests are stored on this device only and go to fictional demo tutors. Booking rules are enforced for real: the tutor must be fully screened, teach the subject and level, have the slot in their posted availability, and have no conflicting session.</div>
     <div class="field">
       <label for="b-tutor">Tutor</label>
       <select id="b-tutor" name="tutorId" required></select>
@@ -58,12 +63,17 @@
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('find-a-tutor.html');
   var Core = ElevateCore, UI = ElevateUI;
-  var state = ElevateStore.load();
+  var state;
+  ElevateData.loadState().then(function (loaded) {
+  state = loaded;
 
   var levelSel = document.getElementById('f-level');
   var bookLevel = document.getElementById('b-level');
@@ -96,7 +106,7 @@
     });
     document.getElementById('tutor-list').innerHTML = list.length ? list.map(function (t) {
       var cleared = Core.tutorClearedForBooking(t.credentials);
-      return '<div class="card"><h3>' + UI.esc(t.name) + '</h3>' +
+      return '<div class="card"><div class="tutor-head"><span class="avatar" aria-hidden="true">' + UI.initials(t.name) + '</span><h3>' + UI.esc(t.name) + '</h3></div>' +
         '<p>' + UI.esc(t.bio) + '</p>' +
         '<p>' + t.subjects.map(function (s) { return '<span class="tag">' + UI.esc(s) + '</span>'; }).join('') + '</p>' +
         '<p>' + t.levels.map(function (l) { return '<span class="tag">' + UI.esc(Core.priceFor(l).label) + ' — ' + UI.money(Core.priceFor(l).parent) + '/hr</span>'; }).join('') + '</p>' +
@@ -119,20 +129,22 @@
     var res = Core.validateBookingRequest(data);
     if (!res.valid) { UI.showErrors(form, res.errors); return; }
     var session = {
-      id: ElevateStore.nextId('sess', state.sessions),
+      id: ElevateData.nextId('sess', state.sessions),
       parentId: state.currentParentId, tutorId: data.tutorId,
       studentFirstName: 'Your student', level: data.level, subject: data.subject,
       dateTime: data.dateTime, status: 'requested', meetLink: null, summary: null
     };
-    state.sessions.push(session);
-    ElevateStore.save(state);
-    UI.showSuccess(form, 'Booking request sent. Continue to the payment step to hold the session.');
-    var a = document.createElement('p');
-    a.innerHTML = '<a class="btn secondary" href="checkout.html?session=' + encodeURIComponent(session.id) + '">Continue to payment (test mode)</a>';
-    form.appendChild(a);
+    /* The data layer enforces the full booking rules (screened tutor,
+     * subject/level match, posted availability, future Central slot, no
+     * double-booking) and snapshots the price onto the session. */
+    ElevateData.addSession(state, session).then(function (outcome) {
+      if (!outcome.ok) { UI.showErrors(form, outcome.errors); return; }
+      UI.showSuccess(form, 'Booking request sent to the tutor. You will pay only after the tutor accepts — the payment step appears in your parent dashboard.' + UI.demoSuffix());
+    });
   });
 
   renderTutorOptions(); renderTutors(); updatePrice();
+  });
 </script>
 </body>
 </html>

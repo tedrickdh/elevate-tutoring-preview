@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign In — Elevate Learning</title>
+<meta name="description" content="Sign in to Elevate Learning: parents, tutors, and administrators each get their own dashboard.">
+<meta property="og:title" content="Sign In — Elevate Learning">
+<meta property="og:description" content="Choose your role to open your dashboard.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Sign In</h1>
+  <div class="demo-banner" role="note"><strong>Demo sign-in:</strong> this staging build has no real accounts. Choose a role to explore the matching dashboard with synthetic data. At launch, this page becomes secure email sign-in (Supabase Auth) and each role sees only its own data.</div>
+
+  <div class="cards signin-cards">
+    <div class="card">
+      <h3>Parents</h3>
+      <p>Complete your intake, manage sessions, pay after your tutor accepts, and read session summaries.</p>
+      <p><button class="btn" type="button" data-signin="parent">Open Parent Dashboard</button></p>
+    </div>
+    <div class="card">
+      <h3>Tutors</h3>
+      <p>Post availability, accept or decline booking requests, write session summaries, and track your earnings.</p>
+      <p><button class="btn" type="button" data-signin="tutor">Open Tutor Dashboard</button></p>
+    </div>
+    <div class="card">
+      <h3>Administrators</h3>
+      <p>Screen tutor applications, track credential verification, consent records, and the demo email outbox.</p>
+      <p><button class="btn secondary" type="button" data-signin="admin">Open Admin Console</button></p>
+    </div>
+  </div>
+  <p class="hint">New here? Parents start with <a href="find-a-tutor.html">Find a Tutor</a>; tutors start with <a href="become-a-tutor.html">Become a Tutor</a>.</p>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('signin.html');
+  var DEST = { parent: 'parent.html', tutor: 'tutor.html', admin: 'admin.html' };
+  document.querySelectorAll('[data-signin]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var role = btn.getAttribute('data-signin');
+      ElevateData.loadState().then(function (state) {
+        state.currentRole = role;
+        return ElevateData.saveState(state);
+      }).then(function () { location.href = DEST[role]; });
+    });
+  });
+</script>
+</body>
+</html>

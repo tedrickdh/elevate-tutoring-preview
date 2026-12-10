@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact &amp; Free Consultation — Elevate Learning</title>
+<meta name="description" content="Contact Elevate Learning or request a free consultation to find the right level, subject, and tutor for your K–12 student.">
+<meta property="og:title" content="Contact — Elevate Learning">
+<meta property="og:description" content="Request a free consultation or send us a message.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Contact Us</h1>
+
+  <h2>Request a free consultation</h2>
+  <p>Not sure which level or subject your student needs? Tell us a little about them and we'll recommend a starting point — no obligation.</p>
+  <form id="consult-form" novalidate>
+    <div class="demo-banner form-banner" role="note"><strong>Demo form:</strong> this staging site is not connected to a live inbox. Submissions are recorded in the on-device demo outbox only and are not monitored.</div>
+    <div class="field">
+      <label for="c-name">Your name</label>
+      <input type="text" id="c-name" name="parentName" required autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="c-email">Your email</label>
+      <input type="email" id="c-email" name="parentEmail" required autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="c-msg">What does your student need help with?</label>
+      <textarea id="c-msg" name="message" rows="4" required></textarea>
+    </div>
+    <button class="btn" type="submit">Request free consultation</button>
+  </form>
+
+  <h2>Send a message</h2>
+  <form id="contact-form" novalidate>
+    <div class="demo-banner form-banner" role="note"><strong>Demo form:</strong> submissions are recorded in the on-device demo outbox only and are not monitored.</div>
+    <div class="field">
+      <label for="m-name">Your name</label>
+      <input type="text" id="m-name" name="parentName" required autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="m-email">Your email</label>
+      <input type="email" id="m-email" name="parentEmail" required autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="m-msg">Message</label>
+      <textarea id="m-msg" name="message" rows="4" required></textarea>
+    </div>
+    <button class="btn secondary" type="submit">Send message</button>
+  </form>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('contact.html');
+  var Core = ElevateCore, UI = ElevateUI;
+
+  function wire(formId, kind, successText) {
+    document.getElementById(formId).addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var form = ev.target;
+      var data = { parentName: form.parentName.value, parentEmail: form.parentEmail.value, message: form.message.value };
+      var errors = {};
+      if (!data.parentName.trim()) errors.parentName = 'Your name is required.';
+      if (!Core.isEmail(data.parentEmail)) errors.parentEmail = 'Enter a valid email address.';
+      if (!data.message.trim()) errors.message = 'Write a short message.';
+      if (Object.keys(errors).length) { UI.showErrors(form, errors); return; }
+      ElevateData.loadState().then(function (state) {
+        return ElevateData.addConsultation(state, Object.assign({ kind: kind }, data));
+      }).then(function () {
+        UI.showSuccess(form, successText + UI.demoSuffix());
+        form.reset();
+      });
+    });
+  }
+  wire('consult-form', 'consultation', 'Consultation request recorded. We will reply by email.');
+  wire('contact-form', 'contact', 'Message recorded. We will reply by email.');
+</script>
+</body>
+</html>

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Become a Tutor — Elevate Learning</title>
+<meta name="description" content="Tutor one-on-one online with Elevate Learning. Earn $22–$35 per session, set your own availability, no guaranteed hours and no exclusivity. Teachers, education and STEM students, and specialists welcome.">
+<meta property="og:title" content="Become a Tutor — Elevate Learning">
+<meta property="og:description" content="Earn $22–$35 per 60-minute session on your own schedule. Independent-contractor tutoring, Texas first.">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -28,8 +32,17 @@
     <li><strong>Go live.</strong> Post your availability and start accepting sessions.</li>
   </ol>
 
+  <h2>Background check &amp; tax onboarding — disclosure and authorization (DRAFT)</h2>
+  <div class="card">
+    <p><strong>Separate step, separate systems.</strong> Screening and tax onboarding never happen on this website, and this website never collects your Social Security number or bank details.</p>
+    <p><strong>Disclosure (DRAFT — pending legal review).</strong> If your application moves forward, Elevate Learning will ask a third-party consumer reporting agency to prepare a background report about you, which may include identity verification, credential and certification checks, and criminal-history records where permitted by law. The report is used only to decide whether you may tutor through the platform.</p>
+    <p><strong>Authorization (DRAFT).</strong> By checking the authorization box in the application, you authorize Elevate Learning and its provider to obtain that report, consistent with the Fair Credit Reporting Act. You will receive a separate, standalone authorization form from the provider before any check runs, plus a copy of "A Summary of Your Rights Under the Fair Credit Reporting Act." No check runs on the basis of this page alone.</p>
+    <p><strong>W-9 and payments.</strong> After approval, you will complete your W-9 and payment details through our secure payroll provider (Gusto) using a link we send you — never on this website.</p>
+  </div>
+
   <h2>Apply to tutor</h2>
   <form id="apply-form" novalidate>
+    <div class="demo-banner form-banner" role="note"><strong>Demo form:</strong> applications are stored on this device only (or in the demo outbox) — no real application is submitted from this staging site.</div>
     <div class="field">
       <label for="a-name">Full name</label>
       <input type="text" id="a-name" name="fullName" required autocomplete="name">
@@ -86,7 +99,10 @@
 </main>
 <footer class="site"></footer>
 <script src="assets/core.js"></script>
+<script src="assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="assets/store.js"></script>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script>
   ElevateUI.renderChrome('become-a-tutor.html');
@@ -111,17 +127,16 @@
     };
     var res = Core.validateTutorApplication(data);
     if (!res.valid) { UI.showErrors(form, res.errors); return; }
-    var state = ElevateStore.load();
     var app = Object.assign({}, data, {
-      id: ElevateStore.nextId('app', state.applications),
+      id: ElevateData.nextId('app', []),
       status: 'submitted', submittedAt: new Date().toISOString().slice(0, 10),
-      credentials: { certification: 'not-started', identity: 'not-started', backgroundCheck: 'not-started', agreement: 'not-started', w9: 'not-started' }
+      credentials: ElevateData.blankCredentials()
     });
     delete app.contractorAck; delete app.backgroundCheckConsent;
-    state.applications.push(app);
-    ElevateStore.save(state);
-    UI.showSuccess(form, 'Application received. Our team will review it and email you the next steps for credential verification and your background check.');
-    form.reset();
+    ElevateData.addApplication(app).then(function () {
+      UI.showSuccess(form, 'Application received. Our team will review it and email you the next steps for credential verification and your background check.' + UI.demoSuffix());
+      form.reset();
+    });
   });
 </script>
 </body>
