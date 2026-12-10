@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutor Dashboard — Elevate Learning</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Tutor Dashboard</h1>
+  <div class="demo-banner" role="note"><strong>Demo:</strong> synthetic data only. Earnings below are computed live from the published pricing table's tutor share, for completed sessions only.</div>
+  <div class="rolebar">
+    <label for="role-select" style="margin:0">Demo role:</label>
+    <select id="role-select"></select>
+    <label for="tutor-select" style="margin:0">Acting tutor:</label>
+    <select id="tutor-select"></select>
+    <button class="btn ghost small" id="reset-demo" type="button">Reset demo data</button>
+  </div>
+  <div id="gate" class="form-errors" role="alert" hidden></div>
+
+  <div id="content" hidden>
+    <h2>My earnings</h2>
+    <div class="cards" id="earnings"></div>
+
+    <h2>My availability</h2>
+    <p>Post the times you want to work. You choose which booking requests to accept — nothing is assigned automatically.</p>
+    <ul id="availability"></ul>
+    <form id="avail-form">
+      <div class="field">
+        <label for="av-new">Add a slot (e.g., "Mon 4:00 PM")</label>
+        <input type="text" id="av-new" name="slot" required>
+      </div>
+      <button class="btn small" type="submit">Add slot</button>
+    </form>
+
+    <h2>Booking requests &amp; sessions</h2>
+    <div id="sessions"></div>
+
+    <h2>Write a session summary</h2>
+    <p>After a session, mark it complete and leave the parent a short summary of what you covered.</p>
+    <form id="summary-form" novalidate>
+      <div class="field">
+        <label for="sum-session">Session</label>
+        <select id="sum-session" name="sessionId"></select>
+      </div>
+      <div class="field">
+        <label for="sum-text">Summary for the parent</label>
+        <textarea id="sum-text" name="summary" rows="3" required></textarea>
+      </div>
+      <button class="btn" type="submit">Mark complete &amp; save summary</button>
+    </form>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('tutor.html');
+  var Core = ElevateCore, UI = ElevateUI;
+  var state = ElevateStore.load();
+
+  var roleSel = document.getElementById('role-select');
+  ['visitor', 'parent', 'tutor', 'admin'].forEach(function (r) {
+    roleSel.insertAdjacentHTML('beforeend', '<option value="' + r + '">' + r + '</option>');
+  });
+  roleSel.value = state.currentRole;
+  roleSel.addEventListener('change', function () { state.currentRole = roleSel.value; ElevateStore.save(state); render(); });
+
+  var tutorSel = document.getElementById('tutor-select');
+  function renderTutorOptions() {
+    tutorSel.innerHTML = state.tutors.map(function (t) { return '<option value="' + t.id + '">' + UI.esc(t.name) + '</option>'; }).join('');
+    tutorSel.value = state.currentTutorId;
+  }
+  tutorSel.addEventListener('change', function () { state.currentTutorId = tutorSel.value; ElevateStore.save(state); render(); });
+  document.getElementById('reset-demo').addEventListener('click', function () {
+    state = ElevateStore.reset(); roleSel.value = state.currentRole; renderTutorOptions(); render();
+  });
+
+  function me() { return state.tutors.find(function (t) { return t.id === state.currentTutorId; }); }
+
+  function render() {
+    var ok = Core.canAccess(state.currentRole, 'tutorDashboard');
+    document.getElementById('content').hidden = !ok;
+    var gate = document.getElementById('gate');
+    gate.hidden = ok;
+    if (!ok) { gate.textContent = 'This page is for tutors. Switch the demo role to "tutor" to view it.'; return; }
+    var t = me(); if (!t) return;
+
+    var earn = Core.computeEarnings(state.sessions, t.id);
+    document.getElementById('earnings').innerHTML =
+      '<div class="card"><h3>' + UI.money(earn.total) + '</h3><p>Total earned (completed sessions)</p></div>' +
+      '<div class="card"><h3>' + earn.completedSessions + '</h3><p>Completed sessions</p></div>' +
+      Object.keys(earn.byLevel).map(function (l) {
+        var row = earn.byLevel[l];
+        return '<div class="card"><h3>' + UI.money(row.amount) + '</h3><p>' + UI.esc(row.label) + ' — ' + row.sessions + ' session(s) at ' + UI.money(Core.priceFor(l).tutor) + '</p></div>';
+      }).join('');
+
+    document.getElementById('availability').innerHTML = t.availability.map(function (slot, i) {
+      return '<li>' + UI.esc(slot) + ' <button class="btn ghost small" data-del-slot="' + i + '" type="button">Remove</button></li>';
+    }).join('') || '<li>No slots posted yet.</li>';
+    document.querySelectorAll('[data-del-slot]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        t.availability.splice(Number(btn.getAttribute('data-del-slot')), 1);
+        ElevateStore.save(state); render();
+      });
+    });
+
+    var mine = state.sessions.filter(function (s) { return s.tutorId === t.id; });
+    document.getElementById('sessions').innerHTML = mine.length ? '<table><thead><tr>' +
+      '<th scope="col">When</th><th scope="col">Student</th><th scope="col">Subject</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col">Your pay</th><th scope="col">Actions</th></tr></thead><tbody>' +
+      mine.map(function (s) {
+        var actions = '';
+        if (Core.canTransition(s.status, 'confirmed')) actions += '<button class="btn small" data-act="confirmed" data-id="' + s.id + '" type="button">Accept</button> ';
+        if (Core.canTransition(s.status, 'declined')) actions += '<button class="btn ghost small" data-act="declined" data-id="' + s.id + '" type="button">Decline</button> ';
+        if (Core.canTransition(s.status, 'cancelled')) actions += '<button class="btn ghost small" data-act="cancelled" data-id="' + s.id + '" type="button">Cancel</button>';
+        return '<tr><td>' + UI.esc(s.dateTime.replace('T', ' ')) + '</td><td>' + UI.esc(s.studentFirstName) + '</td><td>' +
+          UI.esc(s.subject) + '</td><td>' + UI.esc(Core.priceFor(s.level).label) + '</td>' +
+          '<td class="status ' + s.status + '">' + s.status + '</td><td>' + UI.money(Core.priceFor(s.level).tutor) + '</td><td>' + actions + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p>No sessions yet.</p>';
+    document.querySelectorAll('[data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var s = state.sessions.find(function (x) { return x.id === btn.getAttribute('data-id'); });
+        var to = btn.getAttribute('data-act');
+        if (s && Core.canTransition(s.status, to)) {
+          s.status = to;
+          if (to === 'confirmed' && !s.meetLink) s.meetLink = 'GOOGLE-MEET-LINK-PLACEHOLDER';
+          ElevateStore.save(state); render();
+        }
+      });
+    });
+
+    var completable = mine.filter(function (s) { return Core.canTransition(s.status, 'completed'); });
+    document.getElementById('sum-session').innerHTML = completable.map(function (s) {
+      return '<option value="' + s.id + '">' + UI.esc(s.dateTime.replace('T', ' ')) + ' — ' + UI.esc(s.studentFirstName) + ' (' + UI.esc(s.subject) + ')</option>';
+    }).join('') || '<option value="">No sessions ready to complete</option>';
+  }
+
+  document.getElementById('avail-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var slot = ev.target.slot.value.trim();
+    if (!slot) return;
+    me().availability.push(slot);
+    ElevateStore.save(state); ev.target.reset(); render();
+  });
+
+  document.getElementById('summary-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var form = ev.target;
+    var s = state.sessions.find(function (x) { return x.id === form.sessionId.value; });
+    if (!s || !Core.canTransition(s.status, 'completed')) { UI.showErrors(form, { sessionId: 'Choose a confirmed session to complete.' }); return; }
+    if (!form.summary.value.trim()) { UI.showErrors(form, { summary: 'Write a short summary for the parent.' }); return; }
+    s.summary = form.summary.value.trim();
+    s.status = 'completed';
+    ElevateStore.save(state);
+    UI.showSuccess(form, 'Session marked complete. Summary saved and earnings updated.');
+    form.reset(); render();
+  });
+
+  renderTutorOptions(); render();
+</script>
+</body>
+</html>

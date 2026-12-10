@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Become a Tutor — Elevate Learning</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Become a Tutor</h1>
+  <p>Teach one-on-one, online, on your schedule. We welcome current, former, and retired teachers, education and STEM students, and qualified subject specialists.</p>
+
+  <div class="cards">
+    <div class="card"><h3>Earn $22–$35 per session</h3><p>Per 60-minute session by level: Elementary $22 · Middle School $25 · High School $30 · Advanced $35. Your exact rate is negotiated and confirmed in writing before you start.</p></div>
+    <div class="card"><h3>Your schedule, your choice</h3><p>Post the availability that fits your life and accept only the booking requests you want. No guaranteed hours — and no exclusivity. Tutor elsewhere, teach elsewhere, live your life.</p></div>
+    <div class="card"><h3>Independent contractor</h3><p>Tutors are independent contractors, not employees. Tax onboarding (W-9) and payment details are handled through our secure payroll provider — never on this website.</p></div>
+  </div>
+
+  <h2>How onboarding works</h2>
+  <ol>
+    <li><strong>Apply below.</strong> Tell us your background, subjects, and levels.</li>
+    <li><strong>Screening.</strong> We review your application and verify credentials and identity.</li>
+    <li><strong>Background check.</strong> With your consent, a secure external provider runs the check. We never receive or store your SSN.</li>
+    <li><strong>Agreement + tax onboarding.</strong> Sign the contractor agreement, then complete your W-9 through the secure external link we send.</li>
+    <li><strong>Go live.</strong> Post your availability and start accepting sessions.</li>
+  </ol>
+
+  <h2>Apply to tutor</h2>
+  <form id="apply-form" novalidate>
+    <div class="field">
+      <label for="a-name">Full name</label>
+      <input type="text" id="a-name" name="fullName" required autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="a-email">Email</label>
+      <input type="email" id="a-email" name="email" required autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="a-type">Your background</label>
+      <select id="a-type" name="experienceType" required>
+        <option value="">Select…</option>
+        <option value="current-teacher">Current teacher</option>
+        <option value="former-teacher">Former teacher</option>
+        <option value="retired-teacher">Retired teacher</option>
+        <option value="education-student">Education student</option>
+        <option value="stem-student">STEM student</option>
+        <option value="specialist">Qualified specialist</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="a-years">Years of experience</label>
+      <input type="number" id="a-years" name="yearsExperience" min="0" max="60" required>
+    </div>
+    <fieldset>
+      <legend>Subjects you can teach</legend>
+      <label class="check"><input type="checkbox" name="subjects" value="Math"> Math</label>
+      <label class="check"><input type="checkbox" name="subjects" value="English / Reading"> English / Reading</label>
+      <label class="check"><input type="checkbox" name="subjects" value="Writing"> Writing</label>
+      <label class="check"><input type="checkbox" name="subjects" value="Science"> Science</label>
+      <label class="check"><input type="checkbox" name="subjects" value="Social Studies"> Social Studies</label>
+      <label class="check"><input type="checkbox" name="subjects" value="Test Prep"> Test Prep</label>
+    </fieldset>
+    <fieldset>
+      <legend>Levels you can teach</legend>
+      <span id="level-boxes"></span>
+    </fieldset>
+    <div class="field">
+      <label for="a-bio">About you</label>
+      <textarea id="a-bio" name="bio" rows="4" required aria-describedby="bio-hint"></textarea>
+      <p class="hint" id="bio-hint">A short paragraph families will read: your experience, style, and who you work best with. At least 40 characters.</p>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" name="contractorAck" required>
+        I understand tutors are independent contractors: I set my own availability, accept bookings by choice, receive no guaranteed hours, and am not exclusive to Elevate Learning.</label>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" name="backgroundCheckConsent" required>
+        I consent to a background check and identity/credential verification through Elevate Learning's secure external providers.</label>
+    </div>
+    <button class="btn" type="submit">Submit application</button>
+    <p class="hint">Never enter a Social Security number or bank details here — those are collected later, only through secure external provider links.</p>
+  </form>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('become-a-tutor.html');
+  var Core = ElevateCore, UI = ElevateUI;
+  document.getElementById('level-boxes').innerHTML = Core.LEVELS.map(function (l) {
+    return '<label class="check"><input type="checkbox" name="levels" value="' + l + '"> ' + UI.esc(Core.priceFor(l).label) +
+      ' — earn ' + UI.money(Core.priceFor(l).tutor) + '/session</label>';
+  }).join('');
+
+  document.getElementById('apply-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var form = ev.target;
+    function checked(name) {
+      return Array.prototype.map.call(form.querySelectorAll('input[name="' + name + '"]:checked'), function (i) { return i.value; });
+    }
+    var data = {
+      fullName: form.fullName.value, email: form.email.value,
+      experienceType: form.experienceType.value,
+      yearsExperience: form.yearsExperience.value === '' ? NaN : Number(form.yearsExperience.value),
+      subjects: checked('subjects'), levels: checked('levels'), bio: form.bio.value,
+      contractorAck: form.contractorAck.checked, backgroundCheckConsent: form.backgroundCheckConsent.checked
+    };
+    var res = Core.validateTutorApplication(data);
+    if (!res.valid) { UI.showErrors(form, res.errors); return; }
+    var state = ElevateStore.load();
+    var app = Object.assign({}, data, {
+      id: ElevateStore.nextId('app', state.applications),
+      status: 'submitted', submittedAt: new Date().toISOString().slice(0, 10),
+      credentials: { certification: 'not-started', identity: 'not-started', backgroundCheck: 'not-started', agreement: 'not-started', w9: 'not-started' }
+    });
+    delete app.contractorAck; delete app.backgroundCheckConsent;
+    state.applications.push(app);
+    ElevateStore.save(state);
+    UI.showSuccess(form, 'Application received. Our team will review it and email you the next steps for credential verification and your background check.');
+    form.reset();
+  });
+</script>
+</body>
+</html>

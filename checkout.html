@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout (Test Mode) — Elevate Learning</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Checkout</h1>
+  <div class="demo-banner" role="note"><strong>Stripe TEST MODE placeholder.</strong> This is a stub screen for the demo build. No real card is charged, no payment keys exist in this project, and no card fields are collected here. In production this step hands off to Stripe Checkout.</div>
+  <div id="summary"></div>
+  <form id="pay-form">
+    <div class="field">
+      <label for="card-note">Card payment</label>
+      <input type="text" id="card-note" disabled value="Handled by Stripe Checkout in production — no card fields in this app">
+      <p class="hint">Elevate Learning never sees or stores card numbers.</p>
+    </div>
+    <button class="btn" type="submit" id="pay-btn">Confirm booking (test mode — no charge)</button>
+  </form>
+  <p><a href="parent.html">Go to your dashboard</a> · <a href="find-a-tutor.html">Back to Find a Tutor</a></p>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('');
+  var Core = ElevateCore, UI = ElevateUI;
+  var state = ElevateStore.load();
+  var id = new URLSearchParams(location.search).get('session');
+  var s = state.sessions.find(function (x) { return x.id === id; });
+  var summary = document.getElementById('summary');
+  var btn = document.getElementById('pay-btn');
+  if (!s) {
+    summary.innerHTML = '<div class="form-errors" role="alert">No booking selected. Start from <a href="find-a-tutor.html">Find a Tutor</a>.</div>';
+    btn.disabled = true;
+  } else {
+    var p = Core.priceFor(s.level);
+    var tutor = state.tutors.find(function (t) { return t.id === s.tutorId; });
+    summary.innerHTML = '<div class="card"><h3>Booking summary</h3>' +
+      '<p>Tutor: ' + UI.esc(tutor ? tutor.name : s.tutorId) + '<br>Subject: ' + UI.esc(s.subject) +
+      '<br>Level: ' + UI.esc(p.label) + '<br>When: ' + UI.esc(s.dateTime.replace('T', ' ')) +
+      '<br>Status: <span class="status ' + s.status + '">' + s.status + '</span></p>' +
+      '<p><strong>Total due: ' + UI.money(p.parent) + '</strong> for one 60-minute session.</p></div>';
+    if (s.status !== 'requested') { btn.disabled = true; btn.textContent = 'Booking already ' + s.status; }
+  }
+  document.getElementById('pay-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!s || s.status !== 'requested') return;
+    /* Simulated Stripe test-mode success: the request is held as confirmed
+     * pending tutor acceptance in this demo's flow. */
+    UI.showSuccess(ev.target, 'Test payment authorized (no charge made). Your booking request is with the tutor — you will see it as confirmed in your dashboard once the tutor accepts.');
+  });
+</script>
+</body>
+</html>

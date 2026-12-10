@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing — Elevate Learning</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Pricing</h1>
+  <p>One flat rate per 60-minute, one-on-one session, by grade level. We publish the full split — what you pay, what your tutor earns, and what Elevate Learning keeps to run screening, scheduling, and support. No discounts, no bundles, no surprises.</p>
+
+  <table>
+    <caption>Per 60-minute session (USD)</caption>
+    <thead>
+      <tr><th scope="col">Level</th><th scope="col">You pay</th><th scope="col">Tutor earns</th><th scope="col">Elevate Learning keeps</th></tr>
+    </thead>
+    <tbody id="pricing-body"></tbody>
+  </table>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>Pay per session — no subscriptions or long-term contracts.</li>
+    <li>Payment is processed securely by Stripe. Elevate Learning never sees or stores your full card number.</li>
+    <li>Tutors are independent contractors who set their own availability. Rates above are the standard per-session rates; a tutor's exact rate within our advertised range is confirmed before your first session.</li>
+  </ul>
+  <p><a class="btn" href="find-a-tutor.html">Find a Tutor</a></p>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('pricing.html');
+  document.getElementById('pricing-body').innerHTML = ElevateCore.LEVELS.map(function (l) {
+    var p = ElevateCore.priceFor(l);
+    return '<tr><th scope="row">' + ElevateUI.esc(p.label) + '</th><td>' + ElevateUI.money(p.parent) +
+      '</td><td>' + ElevateUI.money(p.tutor) + '</td><td>' + ElevateUI.money(p.company) + '</td></tr>';
+  }).join('');
+</script>
+</body>
+</html>

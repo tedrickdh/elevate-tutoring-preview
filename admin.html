@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Console — Elevate Learning</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Admin Console</h1>
+  <div class="demo-banner" role="note"><strong>Demo:</strong> synthetic data only. Credential checks, background checks, W-9 collection, and payments all happen with external providers — this console only tracks their status. It never stores SSNs or bank details.</div>
+  <div class="rolebar">
+    <label for="role-select" style="margin:0">Demo role:</label>
+    <select id="role-select"></select>
+    <button class="btn ghost small" id="reset-demo" type="button">Reset demo data</button>
+  </div>
+  <div id="gate" class="form-errors" role="alert" hidden></div>
+
+  <div id="content" hidden>
+    <h2>Tutor applications — screening</h2>
+    <div id="applications"></div>
+
+    <h2>Credential verification checklist</h2>
+    <p>Each approved tutor must reach <strong>verified</strong> on all five steps before they can be booked:
+      certification, identity, background check, contractor agreement, and W-9 onboarding (completed through a secure external provider link — a placeholder in this demo).</p>
+    <div id="credentials"></div>
+
+    <h2>All sessions</h2>
+    <div id="all-sessions"></div>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('admin.html');
+  var Core = ElevateCore, UI = ElevateUI;
+  var state = ElevateStore.load();
+
+  var roleSel = document.getElementById('role-select');
+  ['visitor', 'parent', 'tutor', 'admin'].forEach(function (r) {
+    roleSel.insertAdjacentHTML('beforeend', '<option value="' + r + '">' + r + '</option>');
+  });
+  roleSel.value = state.currentRole;
+  roleSel.addEventListener('change', function () { state.currentRole = roleSel.value; ElevateStore.save(state); render(); });
+  document.getElementById('reset-demo').addEventListener('click', function () {
+    state = ElevateStore.reset(); roleSel.value = state.currentRole; render();
+  });
+
+  var STEP_LABELS = { certification: 'Certification', identity: 'Identity', backgroundCheck: 'Background check', agreement: 'Contractor agreement', w9: 'W-9 onboarding (external)' };
+
+  function renderApplications() {
+    document.getElementById('applications').innerHTML = state.applications.length ? state.applications.map(function (a) {
+      var next = Core.APPLICATION_STATES.filter(function (s) { return Core.canSetApplicationState(a.status, s); });
+      return '<div class="card" style="margin-bottom:1rem"><h3>' + UI.esc(a.fullName) + '</h3>' +
+        '<p>' + UI.esc(a.email) + ' · ' + UI.esc(a.experienceType) + ' · ' + a.yearsExperience + ' yrs · applied ' + UI.esc(a.submittedAt) + '</p>' +
+        '<p>' + a.subjects.map(function (s) { return '<span class="tag">' + UI.esc(s) + '</span>'; }).join('') +
+        a.levels.map(function (l) { return '<span class="tag">' + UI.esc(Core.priceFor(l).label) + '</span>'; }).join('') + '</p>' +
+        '<p>' + UI.esc(a.bio) + '</p>' +
+        '<p>Status: <span class="status ' + a.status + '">' + a.status + '</span></p>' +
+        (next.length ? '<label>Move to: <select data-app="' + a.id + '">' +
+          '<option value="">Choose…</option>' + next.map(function (s) { return '<option value="' + s + '">' + s + '</option>'; }).join('') +
+          '</select></label>' : '<p class="hint">Final state.</p>') + '</div>';
+    }).join('') : '<p>No applications.</p>';
+    document.querySelectorAll('[data-app]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var a = state.applications.find(function (x) { return x.id === sel.getAttribute('data-app'); });
+        if (a && sel.value && Core.canSetApplicationState(a.status, sel.value)) {
+          a.status = sel.value;
+          if (sel.value === 'approved') promoteToTutor(a);
+          ElevateStore.save(state); render();
+        }
+      });
+    });
+  }
+
+  /* Approving an application creates the tutor record with the application's
+   * credential progress carried over, so remaining steps finish in the checklist. */
+  function promoteToTutor(a) {
+    if (state.tutors.some(function (t) { return t.id === 'tutor-' + a.id; })) return;
+    state.tutors.push({
+      id: 'tutor-' + a.id, name: a.fullName, experienceType: a.experienceType,
+      yearsExperience: a.yearsExperience, subjects: a.subjects, levels: a.levels,
+      bio: a.bio, availability: [], credentials: Object.assign({}, a.credentials)
+    });
+  }
+
+  function credentialRow(ownerKind, ownerId, ownerName, credentials) {
+    var cells = Core.CREDENTIAL_STEPS.map(function (step) {
+      var opts = Core.CREDENTIAL_STATES.map(function (st) {
+        return '<option value="' + st + '"' + (credentials[step] === st ? ' selected' : '') + '>' + st + '</option>';
+      }).join('');
+      return '<td><label class="hint" for="cred-' + ownerId + '-' + step + '">' + STEP_LABELS[step] + '</label>' +
+        '<select id="cred-' + ownerId + '-' + step + '" data-cred-owner="' + ownerKind + ':' + ownerId + '" data-cred-step="' + step + '">' + opts + '</select></td>';
+    }).join('');
+    var cleared = Core.tutorClearedForBooking(credentials);
+    return '<tr><th scope="row">' + UI.esc(ownerName) + '<br><span class="status ' + (cleared ? 'verified' : 'in-progress') + '">' +
+      (cleared ? 'Cleared for booking' : 'Not yet bookable') + '</span></th>' + cells + '</tr>';
+  }
+
+  function renderCredentials() {
+    var rows = '';
+    state.tutors.forEach(function (t) { rows += credentialRow('tutor', t.id, t.name, t.credentials); });
+    state.applications.filter(function (a) { return a.status !== 'approved'; }).forEach(function (a) {
+      rows += credentialRow('application', a.id, a.fullName + ' (applicant)', a.credentials);
+    });
+    document.getElementById('credentials').innerHTML =
+      '<table><thead><tr><th scope="col">Person</th>' +
+      Core.CREDENTIAL_STEPS.map(function (s) { return '<th scope="col">' + STEP_LABELS[s] + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="hint">W-9 step: in production the tutor completes the W-9 through a secure external provider link (e.g., the payroll provider). This console records only the completion status — never the form itself.</p>';
+    document.querySelectorAll('[data-cred-owner]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var parts = sel.getAttribute('data-cred-owner').split(':');
+        var step = sel.getAttribute('data-cred-step');
+        if (!Core.validateCredentialState(step, sel.value)) return;
+        var list = parts[0] === 'tutor' ? state.tutors : state.applications;
+        var owner = list.find(function (x) { return x.id === parts[1]; });
+        if (owner) { owner.credentials[step] = sel.value; ElevateStore.save(state); render(); }
+      });
+    });
+  }
+
+  function renderSessions() {
+    document.getElementById('all-sessions').innerHTML = state.sessions.length ? '<table><thead><tr>' +
+      '<th scope="col">When</th><th scope="col">Parent</th><th scope="col">Tutor</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col">Parent pays</th><th scope="col">Tutor earns</th><th scope="col">Company</th></tr></thead><tbody>' +
+      state.sessions.map(function (s) {
+        var p = Core.priceFor(s.level);
+        var parent = state.parents.find(function (x) { return x.id === s.parentId; });
+        var tutor = state.tutors.find(function (x) { return x.id === s.tutorId; });
+        return '<tr><td>' + UI.esc(s.dateTime.replace('T', ' ')) + '</td><td>' + UI.esc(parent ? parent.name : s.parentId) + '</td><td>' +
+          UI.esc(tutor ? tutor.name : s.tutorId) + '</td><td>' + UI.esc(p.label) + '</td>' +
+          '<td class="status ' + s.status + '">' + s.status + '</td><td>' + UI.money(p.parent) + '</td><td>' + UI.money(p.tutor) + '</td><td>' + UI.money(p.company) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p>No sessions.</p>';
+  }
+
+  function render() {
+    var ok = Core.canAccess(state.currentRole, 'adminConsole');
+    document.getElementById('content').hidden = !ok;
+    var gate = document.getElementById('gate');
+    gate.hidden = ok;
+    if (!ok) { gate.textContent = 'This page is for admins. Switch the demo role to "admin" to view it.'; return; }
+    renderApplications(); renderCredentials(); renderSessions();
+  }
+  render();
+</script>
+</body>
+</html>

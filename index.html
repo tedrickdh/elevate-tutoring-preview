@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevate Learning — One-on-One Online K–12 Tutoring (Texas)</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <section class="hero">
+    <h1>One-on-one tutoring that fits your family</h1>
+    <p>Elevate Learning pairs Texas K–12 students with vetted teachers and specialists for live, one-on-one online sessions — one student, one tutor, one full hour of focused help.</p>
+    <a class="btn" href="find-a-tutor.html">Find a Tutor</a>
+    <a class="btn ghost" href="become-a-tutor.html" style="color:#fff;border-color:#fff">Become a Tutor</a>
+  </section>
+
+  <h2>How it works</h2>
+  <div class="cards">
+    <div class="card"><h3>1. Tell us what you need</h3><p>Complete a short intake: your student's grade level, subject, and goals. We only ask for the minimum — a first name and grade band for your student.</p></div>
+    <div class="card"><h3>2. Meet your tutor</h3><p>Choose from credentialed tutors — current, former, and retired teachers, education and STEM students, and qualified specialists. Every tutor passes identity, certification, and background screening before their first session.</p></div>
+    <div class="card"><h3>3. Learn, live, one-on-one</h3><p>Sessions run 60 minutes over video. After each session you receive a written summary of what was covered and what's next.</p></div>
+  </div>
+
+  <h2>Why families choose one-on-one</h2>
+  <div class="cards">
+    <div class="card"><h3>Real teachers</h3><p>Our tutors are educators and subject specialists — not scripts or AI chatbots. Sessions are live and personal.</p></div>
+    <div class="card"><h3>Transparent pricing</h3><p>One flat rate per 60-minute session by grade level. No packages to decode, no discounts games — see exactly what your tutor earns on our <a href="pricing.html">pricing page</a>.</p></div>
+    <div class="card"><h3>Safety first</h3><p>Every tutor is identity-verified and background-checked through secure external providers before working with a student.</p></div>
+  </div>
+
+  <h2>Levels we serve</h2>
+  <div class="cards" id="level-cards"></div>
+  <p><a href="services.html">See subjects and services</a> · <a href="faq.html">Read the FAQ</a></p>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('index.html');
+  var wrap = document.getElementById('level-cards');
+  wrap.innerHTML = ElevateCore.LEVELS.map(function (l) {
+    var p = ElevateCore.priceFor(l);
+    return '<div class="card"><h3>' + ElevateUI.esc(p.label) + '</h3>' +
+      '<p><strong>' + ElevateUI.money(p.parent) + '</strong> per 60-minute session</p>' +
+      '<p><a href="find-a-tutor.html">Find a tutor</a></p></div>';
+  }).join('');
+</script>
+</body>
+</html>

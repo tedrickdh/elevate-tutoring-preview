@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a Tutor — Elevate Learning</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"></header>
+<main id="main">
+  <h1>Find a Tutor</h1>
+  <div class="demo-banner" role="note"><strong>Demo data:</strong> the tutors below are fictional sample profiles so you can try the booking flow. Only tutors who have completed every screening step can be booked.</div>
+
+  <form id="filter-form" style="margin-bottom:1.2rem" aria-label="Filter tutors">
+    <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="field" style="margin:0">
+        <label for="f-level">Level</label>
+        <select id="f-level" name="level">
+          <option value="">All levels</option>
+        </select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="f-subject">Subject</label>
+        <select id="f-subject" name="subject">
+          <option value="">All subjects</option>
+        </select>
+      </div>
+    </div>
+  </form>
+
+  <div class="cards" id="tutor-list" aria-live="polite"></div>
+
+  <h2>Request a session</h2>
+  <p>Pick a tutor and a time from their posted availability. Your request goes to the tutor; once accepted, you'll confirm with payment (Stripe test mode in this demo).</p>
+  <form id="booking-form" novalidate>
+    <div class="field">
+      <label for="b-tutor">Tutor</label>
+      <select id="b-tutor" name="tutorId" required></select>
+    </div>
+    <div class="field">
+      <label for="b-level">Level</label>
+      <select id="b-level" name="level" required></select>
+      <p class="hint" id="b-price"></p>
+    </div>
+    <div class="field">
+      <label for="b-subject">Subject</label>
+      <input type="text" id="b-subject" name="subject" required autocomplete="off" placeholder="e.g., Math">
+    </div>
+    <div class="field">
+      <label for="b-when">Preferred date &amp; time (Central)</label>
+      <input type="datetime-local" id="b-when" name="dateTime" required>
+      <p class="hint">Tip: match one of the tutor's posted availability slots shown above.</p>
+    </div>
+    <button class="btn" type="submit">Send booking request</button>
+  </form>
+</main>
+<footer class="site"></footer>
+<script src="assets/core.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  ElevateUI.renderChrome('find-a-tutor.html');
+  var Core = ElevateCore, UI = ElevateUI;
+  var state = ElevateStore.load();
+
+  var levelSel = document.getElementById('f-level');
+  var bookLevel = document.getElementById('b-level');
+  Core.LEVELS.forEach(function (l) {
+    var p = Core.priceFor(l);
+    levelSel.insertAdjacentHTML('beforeend', '<option value="' + l + '">' + UI.esc(p.label) + '</option>');
+    bookLevel.insertAdjacentHTML('beforeend', '<option value="' + l + '">' + UI.esc(p.label) + '</option>');
+  });
+  var subjects = {};
+  state.tutors.forEach(function (t) { t.subjects.forEach(function (s) { subjects[s] = true; }); });
+  Object.keys(subjects).sort().forEach(function (s) {
+    document.getElementById('f-subject').insertAdjacentHTML('beforeend', '<option>' + UI.esc(s) + '</option>');
+  });
+
+  var bookTutor = document.getElementById('b-tutor');
+  function bookableTutors() {
+    return state.tutors.filter(function (t) { return Core.tutorClearedForBooking(t.credentials); });
+  }
+  function renderTutorOptions() {
+    bookTutor.innerHTML = bookableTutors().map(function (t) {
+      return '<option value="' + t.id + '">' + UI.esc(t.name) + '</option>';
+    }).join('');
+  }
+  function renderTutors() {
+    var lf = levelSel.value, sf = document.getElementById('f-subject').value;
+    var list = state.tutors.filter(function (t) {
+      if (lf && t.levels.indexOf(lf) === -1) return false;
+      if (sf && t.subjects.indexOf(sf) === -1) return false;
+      return true;
+    });
+    document.getElementById('tutor-list').innerHTML = list.length ? list.map(function (t) {
+      var cleared = Core.tutorClearedForBooking(t.credentials);
+      return '<div class="card"><h3>' + UI.esc(t.name) + '</h3>' +
+        '<p>' + UI.esc(t.bio) + '</p>' +
+        '<p>' + t.subjects.map(function (s) { return '<span class="tag">' + UI.esc(s) + '</span>'; }).join('') + '</p>' +
+        '<p>' + t.levels.map(function (l) { return '<span class="tag">' + UI.esc(Core.priceFor(l).label) + ' — ' + UI.money(Core.priceFor(l).parent) + '/hr</span>'; }).join('') + '</p>' +
+        '<p><strong>Availability:</strong> ' + t.availability.map(UI.esc).join(' · ') + '</p>' +
+        '<p class="status ' + (cleared ? 'verified' : 'issue') + '">' + (cleared ? 'Screening complete — bookable' : 'Screening in progress — not yet bookable') + '</p></div>';
+    }).join('') : '<p>No tutors match that filter yet.</p>';
+  }
+  function updatePrice() {
+    var p = Core.priceFor(bookLevel.value || 'elementary');
+    document.getElementById('b-price').textContent = p.label + ': ' + UI.money(p.parent) + ' per 60-minute session.';
+  }
+  levelSel.addEventListener('change', renderTutors);
+  document.getElementById('f-subject').addEventListener('change', renderTutors);
+  bookLevel.addEventListener('change', updatePrice);
+
+  document.getElementById('booking-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var form = ev.target;
+    var data = { tutorId: form.tutorId.value, level: form.level.value, subject: form.subject.value, dateTime: form.dateTime.value };
+    var res = Core.validateBookingRequest(data);
+    if (!res.valid) { UI.showErrors(form, res.errors); return; }
+    var session = {
+      id: ElevateStore.nextId('sess', state.sessions),
+      parentId: state.currentParentId, tutorId: data.tutorId,
+      studentFirstName: 'Your student', level: data.level, subject: data.subject,
+      dateTime: data.dateTime, status: 'requested', meetLink: null, summary: null
+    };
+    state.sessions.push(session);
+    ElevateStore.save(state);
+    UI.showSuccess(form, 'Booking request sent. Continue to the payment step to hold the session.');
+    var a = document.createElement('p');
+    a.innerHTML = '<a class="btn secondary" href="checkout.html?session=' + encodeURIComponent(session.id) + '">Continue to payment (test mode)</a>';
+    form.appendChild(a);
+  });
+
+  renderTutorOptions(); renderTutors(); updatePrice();
+</script>
+</body>
+</html>
