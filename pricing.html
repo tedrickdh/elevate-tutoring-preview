@@ -14,10 +14,11 @@
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="site"></header>
 <main id="main">
-  <h1>Pricing</h1>
-  <p>One flat rate per 60-minute, one-on-one session, by grade level. The price below is the price you pay — no discounts, no bundles, no surprises.</p>
+  <p class="kicker">Pricing — in the open</p>
+  <h1>One flat rate. <em>Printed large.</em></h1>
+  <p class="intro">One flat rate per 60-minute, one-on-one session, by grade level — sessions starting at <strong>$40</strong>. The price below is the price you pay — no discounts, no bundles, no surprises.</p>
 
-  <div class="cards" id="pricing-cards" aria-live="polite"></div>
+  <div class="index" id="pricing-cards" aria-live="polite"></div>
   <p class="hint">All prices are per 60-minute, one-on-one session (USD).</p>
 
   <h2>Good to know</h2>
@@ -40,11 +41,10 @@
    * pricing table when configured, local demo store otherwise) — the
    * internal tutor/company split never appears on public pages. */
   ElevateData.getPricing().then(function (rows) {
-    document.getElementById('pricing-cards').innerHTML = rows.map(function (p) {
-      return '<div class="card price-card"><h3>' + ElevateUI.esc(p.label) + '</h3>' +
-        '<p class="amount">' + ElevateUI.money(p.parent) + '</p>' +
-        '<p class="per">per 60-minute one-on-one session</p>' +
-        '<p><a class="btn small" href="find-a-tutor.html">Find a tutor</a></p></div>';
+    document.getElementById('pricing-cards').innerHTML = rows.map(function (p, i) {
+      return '<a class="row price-row" href="find-a-tutor.html"><span class="num">0' + (i + 1) + '</span>' +
+        '<span><h3>' + ElevateUI.esc(p.label) + '</h3><p>Per 60-minute one-on-one session.</p></span>' +
+        '<span class="price">$' + p.parent + '<small>per session</small></span></a>';
     }).join('');
   });
 </script>

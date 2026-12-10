@@ -18,8 +18,9 @@
         return '<a href="' + n[0] + '"' + cur + '>' + n[1] + '</a>';
       }).join('');
       header.innerHTML =
-        '<div class="bar"><a class="brand" href="index.html">Elevate <span>Learning</span></a>' +
+        '<div class="bar"><a class="brand" href="index.html">Elevate<em>.</em> Learning</a>' +
         '<nav class="main" aria-label="Main">' + links + '</nav></div>';
+      initReveals();
     }
     var footer = document.querySelector('footer.site');
     if (footer) {
@@ -31,6 +32,29 @@
         '<p>Policies (DRAFT — pending legal review): <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · ' +
         '<a href="safeguarding.html">Child Safeguarding</a> · <a href="cancellation.html">Cancellation &amp; Refunds</a></p></div>';
     }
+  }
+
+  /* Scroll reveals (MOTION_SPEC M1): fade + 12px rise, 420ms, stagger ≤80ms.
+   * Reduced-motion users and no-IntersectionObserver browsers get the final
+   * state immediately — content is never hidden from them. */
+  function initReveals() {
+    var els = document.querySelectorAll('.reveal');
+    if (!els.length) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) {
+      els.forEach(function (e) { e.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en, i) {
+        if (en.isIntersecting) {
+          en.target.style.transitionDelay = (i * 80) + 'ms';
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    els.forEach(function (e) { io.observe(e); });
   }
 
   function esc(s) {

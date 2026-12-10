@@ -14,23 +14,51 @@
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="site"></header>
 <main id="main">
-  <h1>Become a Tutor</h1>
-  <p>Teach one-on-one, online, on your schedule. We welcome current, former, and retired teachers, education and STEM students, and qualified subject specialists.</p>
+  <!-- HERO: inverted editorial — cream ground, pay rail beside the headline (Design System v2).
+       Tutor pay appears on this recruitment page ONLY. -->
+  <section class="hero-split" aria-labelledby="hero-h" style="padding:1rem 0 1.6rem;border-bottom:1px solid var(--line)">
+    <div class="hero-copy">
+      <p class="kicker">Become a tutor — for teachers &amp; specialists</p>
+      <h1 id="hero-h">Teach one student at a time. <em>Properly.</em></h1>
+      <p style="font-size:1.12rem;max-width:33rem">Elevate sessions are live, one-on-one, and a full hour — the format teaching was supposed to be. You set your availability, accept the bookings you want, and get a written rate before you ever teach. We welcome current, former, and retired teachers, education and STEM students, and qualified subject specialists.</p>
+      <p><a class="btn" href="#apply">Apply to tutor</a></p>
+      <p class="hint" style="max-width:30rem">Independent-contractor work. No guaranteed hours, no exclusivity — stated up front, in writing, before you apply.</p>
+    </div>
+    <aside class="pay-rail" aria-label="Tutor pay by level">
+      <p class="from">Tutor pay</p>
+      <p class="big">$22–$35</p>
+      <p style="margin:0;color:var(--muted)">per 60-minute session, by level</p>
+      <ul>
+        <li><span>Elementary</span><strong>$22</strong></li>
+        <li><span>Middle School</span><strong>$25</strong></li>
+        <li><span>High School</span><strong>$30</strong></li>
+        <li><span>Advanced</span><strong>$35</strong></li>
+      </ul>
+      <p class="hint">Your exact rate is negotiated and confirmed in writing before your first session, and it is locked onto every session you accept.</p>
+    </aside>
+  </section>
 
-  <div class="cards">
-    <div class="card"><h3>Earn $22–$35 per session</h3><p>Per 60-minute session by level: Elementary $22 · Middle School $25 · High School $30 · Advanced $35. Your exact rate is negotiated and confirmed in writing before you start.</p></div>
-    <div class="card"><h3>Your schedule, your choice</h3><p>Post the availability that fits your life and accept only the booking requests you want. No guaranteed hours — and no exclusivity. Tutor elsewhere, teach elsewhere, live your life.</p></div>
-    <div class="card"><h3>Independent contractor</h3><p>Tutors are independent contractors, not employees. Tax onboarding (W-9) and payment details are handled through our secure payroll provider — never on this website.</p></div>
-  </div>
+  <section class="block" aria-labelledby="proc-h">
+    <p class="sec-label reveal">01 — How joining works</p>
+    <h2 class="reveal" id="proc-h">Five steps, <em>nothing hidden.</em></h2>
+    <div class="index reveal">
+      <div class="row"><span class="num">01</span><span><h3>Apply below</h3><p>Tell us your background, subjects, and the levels you teach.</p></span><span></span></div>
+      <div class="row"><span class="num">02</span><span><h3>Screening</h3><p>We review your application and verify credentials and identity through secure external providers.</p></span><span></span></div>
+      <div class="row"><span class="num">03</span><span><h3>Background check, with your written authorization</h3><p>With your consent, a secure external provider runs the check. We never receive or store your SSN.</p></span><span></span></div>
+      <div class="row"><span class="num">04</span><span><h3>Agreement &amp; tax onboarding</h3><p>Sign the contractor agreement, then complete your W-9 through the secure external link we send — never inside this app.</p></span><span></span></div>
+      <div class="row"><span class="num">05</span><span><h3>Go live</h3><p>Post your availability and start accepting the sessions you want.</p></span><span></span></div>
+    </div>
+  </section>
 
-  <h2>How onboarding works</h2>
-  <ol>
-    <li><strong>Apply below.</strong> Tell us your background, subjects, and levels.</li>
-    <li><strong>Screening.</strong> We review your application and verify credentials and identity.</li>
-    <li><strong>Background check.</strong> With your consent, a secure external provider runs the check. We never receive or store your SSN.</li>
-    <li><strong>Agreement + tax onboarding.</strong> Sign the contractor agreement, then complete your W-9 through the secure external link we send.</li>
-    <li><strong>Go live.</strong> Post your availability and start accepting sessions.</li>
-  </ol>
+  <section class="block" aria-labelledby="terms-h">
+    <p class="sec-label reveal">02 — The terms, in plain language</p>
+    <h2 class="reveal" id="terms-h">No fine-print <em>surprises.</em></h2>
+    <div class="terms-strip">
+      <div class="term reveal"><h3>Your schedule is yours</h3><p>Post the availability that fits your life and accept or decline every booking request. Nothing is assigned to you.</p></div>
+      <div class="term reveal"><h3>No exclusivity</h3><p>Tutor elsewhere, teach elsewhere, work elsewhere. Elevate claims no exclusivity over your time.</p></div>
+      <div class="term reveal"><h3>No guaranteed hours</h3><p>Bookings depend on family demand. We say so plainly rather than promise volume we cannot control. Tutors are independent contractors, not employees.</p></div>
+    </div>
+  </section>
 
   <h2>Background check &amp; tax onboarding — disclosure and authorization (DRAFT)</h2>
   <div class="card">
@@ -40,7 +68,7 @@
     <p><strong>W-9 and payments.</strong> After approval, you will complete your W-9 and payment details through our secure payroll provider (Gusto) using a link we send you — never on this website.</p>
   </div>
 
-  <h2>Apply to tutor</h2>
+  <h2 id="apply">Apply to tutor</h2>
   <form id="apply-form" novalidate>
     <div class="demo-banner form-banner" role="note"><strong>Demo form:</strong> applications are stored on this device only (or in the demo outbox) — no real application is submitted from this staging site.</div>
     <div class="field">
